@@ -1,0 +1,2640 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>曲線計算アプリ</title>
+<style>
+  :root {
+    --theme-main: #007bff;
+    --theme-light: #e6f2ff;
+    --bg-color: #f0f2f5;
+    --card-bg: #ffffff;
+    --text-main: #333333;
+    --text-sub: #666666;
+    --border-color: #cccccc;
+    --label-border: #dddddd;
+    --good: #28a745;
+    --good-light: #e8f5e9;
+    --danger: #dc3545;
+    --danger-light: #ffebeb;
+    --danger-border: #ffb3b3;
+    --mono: 'SFMono-Regular', Consolas, 'Menlo', monospace;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg-color);
+    margin: 0;
+    padding: 12px;
+    color: var(--text-main);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .wrap { max-width: 900px; margin: 0 auto; padding-bottom: 60px; }
+
+  .page { width: 100%; }
+  .page-hidden { display: none !important; }
+
+  /* ヘッダーバー */
+  .header-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    margin: -12px -12px 16px -12px;
+    background: #ffffff;
+    border-bottom: 1px solid var(--border-color);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    gap: 8px;
+  }
+  .header-bar h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--theme-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .btn-back {
+    background: var(--bg-color);
+    border: 1px solid var(--border-color);
+    padding: 5px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+    color: var(--text-main);
+    flex-shrink: 0;
+  }
+  .btn-header-output {
+    background: var(--theme-main);
+    color: #ffffff;
+    border: none;
+    border-radius: 16px;
+    padding: 5px 14px;
+    font-size: 12.5px;
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(0,123,255,0.25);
+  }
+  .btn-header-output:active { transform: scale(0.98); }
+
+  .btn-header-theory {
+    background: #4a5568;
+    color: #ffffff;
+    border: none;
+    border-radius: 16px;
+    padding: 5px 12px;
+    font-size: 12.5px;
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  .btn-header-theory:active { transform: scale(0.98); }
+
+  /* カード */
+  .card {
+    background: var(--card-bg);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    border: 1px solid var(--border-color);
+  }
+  .card h3 {
+    margin: 0 0 12px 0;
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid var(--theme-light);
+    padding-bottom: 8px;
+  }
+
+  /* ラジオボタングリッド */
+  .grid-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .grid-group label {
+    flex: 1 1 calc(50% - 8px);
+    text-align: center;
+    padding: 10px 6px;
+    font-size: 13.5px;
+    font-weight: bold;
+    border: 2px solid var(--label-border);
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--text-sub);
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  input[type="radio"] { display: none; }
+  input[type="radio"]:checked + label {
+    background: var(--theme-main);
+    border-color: var(--theme-main);
+    color: #ffffff;
+    box-shadow: 0 3px 8px rgba(0,123,255,0.25);
+  }
+
+  /* パラメータ入力枠 */
+  .param-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    background: #f8f9fa;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .param-item { display: flex; flex-direction: column; gap: 4px; }
+  .param-item label { font-size: 12px; font-weight: 900; color: var(--text-main); }
+  .param-item input {
+    padding: 8px 10px;
+    font-size: 14px;
+    font-family: var(--mono);
+    font-weight: bold;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: #ffffff;
+  }
+  .param-item input:focus {
+    background-color: #fffde7;
+    outline: 2px solid var(--theme-main);
+  }
+
+  /* 出力タブナビゲーション */
+  .tab-nav { display: flex; gap: 6px; border-bottom: 2px solid var(--theme-light); margin-bottom: 14px; }
+  .tab-btn {
+    flex: 1;
+    padding: 10px 4px;
+    font-size: 14px;
+    font-weight: 900;
+    text-align: center;
+    background: #f8f9fa;
+    border: 1px solid var(--border-color);
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+    color: var(--text-sub);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .tab-btn.active { background: var(--theme-main); color: #ffffff; border-color: var(--theme-main); }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  .btn-action-nav {
+    width: 100%;
+    background: var(--theme-main);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 900;
+    padding: 13px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,123,255,0.25);
+    margin-top: 14px;
+  }
+
+  /* ガイドボックスとぶら下げインデント */
+  .guide-box {
+    background: #f8f9fa;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid var(--theme-main);
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    color: var(--text-main);
+    margin-bottom: 12px;
+    line-height: 1.55;
+  }
+  .note-hanging {
+    padding-left: 1.2em;
+    text-indent: -1.2em;
+    color: var(--text-sub);
+    font-size: 11.5px;
+    margin-top: 4px;
+    line-height: 1.5;
+  }
+
+  /* 統一条件バナー */
+  .condition-banner-box {
+    background: #f8f9fa;
+    border: 1.5px solid #e2e8f0;
+    border-left: 5px solid var(--theme-main);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 13px;
+    margin-bottom: 14px;
+    font-family: var(--mono);
+    line-height: 1.6;
+  }
+  .cond-title {
+    font-weight: 900;
+    font-size: 13.5px;
+    color: var(--text-main);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cond-list {
+    display: grid;
+    grid-template-columns: max-content auto;
+    row-gap: 6px;
+    column-gap: 10px;
+    margin: 0;
+    padding-left: 2px;
+    align-items: baseline;
+  }
+  .cond-label { font-weight: bold; color: var(--text-sub); white-space: nowrap; }
+  .cond-val { font-weight: bold; color: var(--text-main); line-height: 1.5; }
+
+  /* 表示切替セグメントボタンスイッチ */
+  .view-toggle-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .view-toggle-container {
+    display: inline-flex;
+    background: #e9ecef;
+    padding: 3px;
+    border-radius: 8px;
+    border: 1px solid #ced4da;
+  }
+  .view-toggle-btn {
+    padding: 6px 18px;
+    font-size: 13px;
+    font-weight: 900;
+    text-align: center;
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.15s;
+  }
+  .view-toggle-btn.active {
+    background: #ffffff;
+    color: var(--theme-main);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.12);
+  }
+
+  /* スポット計算スペース */
+  .spot-calc-box {
+    background: #fdfdfd;
+    border: 1.5px solid var(--theme-light);
+    border-left: 4px solid var(--good);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .spot-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .spot-output {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: var(--good-light);
+    border: 1px solid #c3e6cb;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: bold;
+    color: #155724;
+  }
+  .spot-output span { font-family: var(--mono); }
+
+  /* Word数式風タイポグラフィ ＆ イコール縦揃えグリッド */
+  .calc-detail-box {
+    margin-top: 10px;
+    border: 1px solid #d0d7de;
+    border-radius: 8px;
+    background: #ffffff;
+    overflow: hidden;
+  }
+  .calc-detail-box summary {
+    font-size: 12.5px;
+    font-weight: 900;
+    color: var(--theme-main);
+    padding: 9px 12px;
+    cursor: pointer;
+    background: #f6f8fa;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-bottom: 1px solid transparent;
+  }
+  .calc-detail-box[open] summary {
+    border-bottom-color: #d0d7de;
+    background: #eef5fc;
+  }
+  .calc-detail-content {
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #24292f;
+    line-height: 1.6;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .step-block {
+    background: #ffffff;
+    border: 1px solid #e1e4e8;
+    border-left: 4px solid var(--theme-main);
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+  .step-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 900;
+    background: var(--theme-light);
+    color: var(--theme-main);
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-bottom: 6px;
+  }
+
+  .math-align-grid {
+    display: grid;
+    grid-template-columns: max-content max-content 1fr;
+    column-gap: 6px;
+    row-gap: 8px;
+    align-items: center;
+    font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', 'Times New Roman', serif;
+    font-size: 15px;
+    padding: 8px 12px;
+    background: #fbfcfd;
+    border: 1px solid #e6ebf1;
+    border-radius: 6px;
+    margin: 6px 0;
+    color: #1f2328;
+    overflow-x: auto;
+  }
+  .math-lhs { text-align: right; white-space: nowrap; }
+  .math-eq { text-align: center; color: #57606a; white-space: nowrap; font-style: normal; padding: 0 2px; }
+  .math-rhs { text-align: left; display: flex; align-items: center; flex-wrap: wrap; gap: 3px; white-space: nowrap; }
+  .math-var { font-style: italic; padding: 0 1px; }
+  .math-op { font-style: normal; padding: 0 2px; color: #57606a; }
+  .math-num-val { font-style: normal; font-family: var(--mono); font-size: 14px; }
+  
+  .math-frac {
+    display: inline-flex;
+    flex-direction: column;
+    vertical-align: middle;
+    text-align: center;
+    padding: 0 4px;
+  }
+  .math-num { border-bottom: 1.5px solid #24292f; padding-bottom: 2px; font-size: 0.9em; }
+  .math-den { padding-top: 2px; font-size: 0.9em; }
+  .math-sub { font-size: 0.72em; vertical-align: -0.35em; font-style: normal; margin-left: 1px; }
+  .math-sup { font-size: 0.72em; vertical-align: 0.55em; font-style: normal; }
+
+  .math-int-wrap {
+    display: inline-flex;
+    align-items: center;
+    margin-right: 2px;
+    position: relative;
+    padding: 0 2px;
+  }
+  .math-int-sym { font-size: 1.8em; line-height: 1; font-style: normal; font-weight: 300; }
+  .math-int-bounds {
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-size: 0.7em;
+    height: 1.8em;
+    margin-left: 1px;
+  }
+
+  /* テーブル */
+  .table-wrap-full {
+    overflow-x: auto;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: #ffffff;
+    margin-top: 8px;
+    max-height: 70vh;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 7px 10px; text-align: right; border-bottom: 1px solid #eeeeee; white-space: nowrap; }
+  th { font-size: 11.5px; font-weight: 900; background: #f8f9fa; color: var(--text-main); text-align: center; position: sticky; top: 0; z-index: 2; border-bottom: 2px solid var(--border-color); }
+  td.center { text-align: center; }
+  td.mono { font-family: var(--mono); }
+
+  #matTable th:first-child {
+    position: sticky; left: 0; top: 0; z-index: 12; background: #f8f9fa; box-shadow: 2px 0 4px rgba(0,0,0,0.08);
+  }
+  #matTable td:first-child {
+    position: sticky; left: 0; z-index: 4; box-shadow: 2px 0 4px rgba(0,0,0,0.08);
+  }
+
+  #matTable tr.highlight-row td { background-color: #e8f4fd !important; }
+  #matTable td.highlight-col { background-color: #e8f4fd !important; }
+  #matTable th.highlight-col { background-color: #d0e7fb !important; color: var(--theme-main) !important; }
+  #matTable tr.highlight-row td:first-child { background-color: #d0e7fb !important; }
+  #matTable td.highlight-active { background-color: #fff3cd !important; outline: 2px solid #ffc107; font-weight: 900; }
+
+  /* モーダル群 */
+  .modal-overlay {
+    display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.6); z-index: 1000; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-card {
+    background: #ffffff; border-radius: 14px; width: 100%; max-width: 420px; max-height: 85vh;
+    overflow-y: auto; padding: 22px 18px; box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+  }
+  .modal-card-large {
+    max-width: 760px;
+    max-height: 90vh;
+    padding: 20px 20px;
+  }
+  .modal-card h4 {
+    margin: 0 0 14px 0; font-size: 16px; font-weight: 900; color: var(--theme-main); border-bottom: 2px solid var(--theme-main); padding-bottom: 6px;
+  }
+  .modal-btn-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+  .modal-btn {
+    width: 100%; padding: 13px; font-size: 14.5px; font-weight: 900; border-radius: 8px; cursor: pointer; border: none; text-align: center;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .modal-btn-primary { background: var(--theme-main); color: #fff; box-shadow: 0 3px 8px rgba(0,123,255,0.25); }
+  .modal-btn-good { background: var(--good); color: #fff; box-shadow: 0 3px 8px rgba(40,167,69,0.25); }
+  .modal-btn-cancel { background: #f8f9fa; color: var(--text-main); border: 1px solid var(--border-color); }
+
+  .theory-sec-title {
+    font-size: 14px;
+    font-weight: 900;
+    color: var(--text-main);
+    border-left: 4px solid var(--theme-main);
+    padding-left: 8px;
+    margin: 18px 0 8px 0;
+  }
+
+  /* SVG図解用コンテナ */
+  .svg-diagram-box {
+    background: #ffffff;
+    border: 1px solid #d0d7de;
+    border-radius: 8px;
+    padding: 10px;
+    margin: 8px 0 12px 0;
+    text-align: center;
+  }
+  .svg-diagram-box svg {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+  }
+  .diagram-caption {
+    font-size: 12px;
+    color: var(--text-sub);
+    margin-top: 6px;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- =====================================
+       【画面1：メイン設定画面】
+       ===================================== -->
+  <div id="page-main" class="page">
+    <div class="header-bar">
+      <h2>📐 曲線計算アプリ</h2>
+      <button type="button" class="btn-header-theory" onclick="openTheoryModal()">📖 計算根拠</button>
+    </div>
+
+    <!-- 第1層：線形パラメータ設定 -->
+    <div class="card">
+      <h3>
+        <span>1. 線形タイプ・基本諸元設定</span>
+        <span style="font-size:12px; font-weight:normal; color:var(--text-sub);">始点: L = 0.000m</span>
+      </h3>
+
+      <label style="font-weight:900; font-size:13px;">線形タイプ選択</label>
+      <div class="grid-group" style="margin-top:6px;">
+        <input type="radio" name="curveType" id="type_simple" value="simple" checked>
+        <label for="type_simple">単純緩和曲線<br><span style="font-size:11px;opacity:0.8;">直線 → 緩和 → 単曲線</span></label>
+
+        <input type="radio" name="curveType" id="type_full" value="full">
+        <label for="type_full">全緩和曲線<br><span style="font-size:11px;opacity:0.8;">直線 → 緩和1 → 緩和2 → 直線</span></label>
+
+        <input type="radio" name="curveType" id="type_inter" value="inter">
+        <label for="type_inter">中間緩和曲線<br><span style="font-size:11px;opacity:0.8;">単曲線R1 → 緩和 → 単曲線R2</span></label>
+
+        <input type="radio" name="curveType" id="type_circ" value="circ">
+        <label for="type_circ">単曲線<br><span style="font-size:11px;opacity:0.8;">直線 → 単曲線 → 直線</span></label>
+      </div>
+
+      <div class="param-container" id="paramContainer"></div>
+    </div>
+
+    <!-- 第2層：出力機能設定 -->
+    <div class="card">
+      <h3><span>2. 出力機能選択・条件設定</span></h3>
+      
+      <div class="tab-nav">
+        <button type="button" class="tab-btn active" onclick="switchSettingTab(0)">標準検測</button>
+        <button type="button" class="tab-btn" onclick="switchSettingTab(1)">基本座標表</button>
+        <button type="button" class="tab-btn" onclick="switchSettingTab(2)">詳細糸張り</button>
+      </div>
+
+      <!-- 設定タブ1: 標準検測 -->
+      <div class="tab-pane active" id="set-pane-0">
+        <div class="guide-box">
+          <div>弦中心および四分点における通り値を算出・一覧表示します。弦長C、検測移動ピッチ、弦中心の移動範囲（開始・終了位置）は任意で設定可能です。</div>
+          <div class="note-hanging">※初期値として、弦長10m・移動ピッチ5m、曲率一定区間に抜けるまでの推奨範囲を自動セットしています。</div>
+        </div>
+        <div class="param-container">
+          <div class="param-item">
+            <label>弦長 C (m)</label>
+            <input type="number" id="std_chord" value="10" step="1">
+          </div>
+          <div class="param-item">
+            <label>検測移動ピッチ (m)</label>
+            <input type="number" id="std_pitch" value="5" step="1">
+          </div>
+          <div class="param-item">
+            <label>中心移動開始 L (m)</label>
+            <input type="number" id="std_start" value="-5" step="1">
+          </div>
+          <div class="param-item">
+            <label>中心移動終了 L (m)</label>
+            <input type="number" id="std_end" value="35" step="1">
+          </div>
+        </div>
+        <button type="button" class="btn-action-nav" onclick="generateStdTablePage()">
+          ⚡ 標準検測表を表示 ➔
+        </button>
+      </div>
+
+      <!-- 設定タブ2: 基本座標表 -->
+      <div class="tab-pane" id="set-pane-1">
+        <div class="guide-box">
+          <div>各地点における接線角θおよびX, Y座標を算出・一覧表示します。計算ピッチ、計算開始位置、終了位置は任意で設定可能です。</div>
+          <div class="note-hanging">※初期値として、始点手前（-10m）から糸張り検測の先端までを網羅する推奨範囲を自動セットしています。</div>
+        </div>
+        <div class="param-container">
+          <div class="param-item">
+            <label>計算ピッチ (m)</label>
+            <input type="number" id="base_pitch" value="1" step="0.5" min="0.01">
+          </div>
+          <div class="param-item">
+            <label>計算開始位置 L (m)</label>
+            <input type="number" id="base_startL" value="-10" step="1">
+          </div>
+          <div class="param-item">
+            <label>計算終了位置 L (m)</label>
+            <input type="number" id="base_endL" value="40" step="1">
+          </div>
+        </div>
+        <button type="button" class="btn-action-nav" onclick="generateBaseTablePage()">
+          ⚡ 基本座標表を表示 ➔
+        </button>
+      </div>
+
+      <!-- 設定タブ3: 詳細糸張り -->
+      <div class="tab-pane" id="set-pane-2">
+        <div class="guide-box">
+          <div>弦を指定ピッチでスライドさせた際の、レール各位置（L）における通り値を追従一覧表として算出・表示します。弦長C、スライドピッチ、弦中心の移動範囲（開始・終了位置）は任意で設定可能です。</div>
+          <div class="note-hanging">※初期値として、弦長10m・スライドピッチ1m、曲率一定区間に抜けるまでの推奨範囲を自動セットしています。</div>
+        </div>
+        <div class="param-container">
+          <div class="param-item">
+            <label>弦長 C (m)</label>
+            <input type="number" id="mat_chord" value="10" step="1">
+          </div>
+          <div class="param-item">
+            <label>スライドピッチ (m)</label>
+            <input type="number" id="mat_pitch" value="1" step="0.5" min="0.1">
+          </div>
+          <div class="param-item">
+            <label>中心移動開始 L (m)</label>
+            <input type="number" id="mat_start" value="-5" step="1">
+          </div>
+          <div class="param-item">
+            <label>中心移動終了 L (m)</label>
+            <input type="number" id="mat_end" value="35" step="1">
+          </div>
+        </div>
+        <button type="button" class="btn-action-nav" onclick="generateMatrixTablePage()">
+          ⚡ 詳細糸張り表を表示 ➔
+        </button>
+      </div>
+    </div>
+
+    <!-- 第3層：任意地点 ピンポイント計算スペース -->
+    <div class="card">
+      <h3>
+        <span>3. 任意地点 ピンポイント計算</span>
+        <span style="font-size:12px; font-weight:normal; color:var(--text-sub);">常設アクティブ計算</span>
+      </h3>
+
+      <div class="spot-calc-box">
+        <div class="spot-row">
+          <label style="font-weight:900; font-size:13px;">📍 計算地点:</label>
+          <input type="number" id="spot_L" value="15.0" step="0.5" style="width:100px; padding:6px; font-family:var(--mono); font-weight:bold;">
+          <span style="font-size:12px; color:var(--text-sub);">m</span>
+        </div>
+        <div class="spot-output">
+          <div>接線角 θ: <span id="spot_theta">-</span></div>
+          <div>X座標: <span id="spot_x">-</span> m</div>
+          <div>Y座標: <span id="spot_y">-</span> m</div>
+        </div>
+        <details class="calc-detail-box" id="detail_coord">
+          <summary>📐 座標値の計算根拠を展開</summary>
+          <div class="calc-detail-content" id="detail_coord_body"></div>
+        </details>
+      </div>
+
+      <div class="spot-calc-box" style="border-left-color: var(--theme-main);">
+        <div class="spot-row">
+          <label style="font-weight:900; font-size:13px;">📏 任意弦設定:</label>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span style="font-size:12px;">中心 L<sub>c</sub>=</span>
+            <input type="number" id="spot_chord_c" value="15.0" step="0.5" style="width:80px; padding:6px; font-family:var(--mono); font-weight:bold;">
+            <span style="font-size:12px;">m, 弦長 C=</span>
+            <input type="number" id="spot_chord_len" value="10.0" step="1" style="width:70px; padding:6px; font-family:var(--mono); font-weight:bold;">
+            <span style="font-size:12px;">m</span>
+          </div>
+        </div>
+        <div class="spot-output" style="background:var(--theme-light); border-color:#b8daff; color:#004085;">
+          <div>糸張り範囲: <span id="spot_chord_range">-</span></div>
+          <div style="font-size:14px; font-weight:900;"><span id="spot_v_label">任意地点（15m）における通り値</span>: <span id="spot_v" style="color:var(--danger);">-</span></div>
+        </div>
+        <details class="calc-detail-box" id="detail_versine">
+          <summary>📐 通り値の計算根拠を展開</summary>
+          <div class="calc-detail-content" id="detail_versine_body"></div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================
+       【画面2：標準検測 結果ページ】
+       ===================================== -->
+  <div id="page-std" class="page page-hidden">
+    <div class="header-bar">
+      <button type="button" class="btn-back" onclick="navTo('page-main')">◀ 設定に戻る</button>
+      <h2>📏 標準検測表</h2>
+      <button type="button" class="btn-header-output" onclick="openStdOutputModal()">📤 データ出力</button>
+    </div>
+    <div class="card">
+      <div class="condition-banner-box" id="std_condBanner"></div>
+
+      <div class="view-toggle-wrap">
+        <span style="font-size:12.5px; font-weight:900; color:var(--text-sub);">表示切替:</span>
+        <div class="view-toggle-container">
+          <button type="button" class="view-toggle-btn active" id="btnViewInspect" onclick="switchStdView('inspect')">検測表</button>
+          <button type="button" class="view-toggle-btn" id="btnViewChord" onclick="switchStdView('chord')">弦別表</button>
+        </div>
+      </div>
+
+      <div class="table-wrap-full">
+        <table id="stdTable">
+          <thead id="stdTableHead"></thead>
+          <tbody id="stdTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================
+       【画面3：基本座標表 結果ページ】
+       ===================================== -->
+  <div id="page-base" class="page page-hidden">
+    <div class="header-bar">
+      <button type="button" class="btn-back" onclick="navTo('page-main')">◀ 設定に戻る</button>
+      <h2>📊 基本座標表</h2>
+      <button type="button" class="btn-header-output" onclick="openDirectOutputModal('base')">📤 データ出力</button>
+    </div>
+    <div class="card">
+      <div class="condition-banner-box" id="base_condBanner"></div>
+      <div class="table-wrap-full">
+        <table id="baseTable">
+          <thead>
+            <tr>
+              <th>距離 L (m)</th>
+              <th>区間種別</th>
+              <th>接線角 θ (deg)</th>
+              <th>接線角 θ (rad)</th>
+              <th>X 座標 (m)</th>
+              <th>Y 座標 (m)</th>
+            </tr>
+          </thead>
+          <tbody id="baseTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================
+       【画面4：詳細糸張り 結果ページ】
+       ===================================== -->
+  <div id="page-mat" class="page page-hidden">
+    <div class="header-bar">
+      <button type="button" class="btn-back" onclick="navTo('page-main')">◀ 設定に戻る</button>
+      <h2>🧵 詳細糸張り表</h2>
+      <button type="button" class="btn-header-output" onclick="openDirectOutputModal('mat')">📤 データ出力</button>
+    </div>
+    <div class="card">
+      <div class="condition-banner-box" id="mat_condBanner"></div>
+      <div class="note-hanging" style="font-weight:bold; color:var(--text-main); margin-bottom:8px; font-size:12px;">
+        ※●は糸張りの押さえ位置を示す。マス目をタップすると行・列がハイライトされます。
+      </div>
+      <div class="table-wrap-full">
+        <table id="matTable">
+          <thead id="matTableHead"></thead>
+          <tbody id="matTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- =====================================
+     計算根拠モーダル（幾何・図3・図4完全整合版）
+     ===================================== -->
+<div class="modal-overlay" id="modalTheory">
+  <div class="modal-card modal-card-large">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--theme-main); padding-bottom:6px; margin-bottom:12px;">
+      <h4 style="margin:0; border:none; padding:0;">📖 曲線線形・通り値の幾何学と計算理論</h4>
+      <button type="button" onclick="closeAllModals()" style="background:none; border:none; font-size:20px; font-weight:bold; cursor:pointer; color:var(--text-sub);">✕</button>
+    </div>
+
+    <!-- 1. 緩和曲線とは何か？ -->
+    <div class="theory-sec-title">1. 緩和曲線（Transition Curve）とは何か？</div>
+    <div class="step-block" style="border-left-color:var(--theme-main);">
+      <p style="font-size:12.5px; margin:0 0 6px 0; line-height:1.6;">
+        列車が「直線（曲率半径 <i>R</i> = ∞）」から突然「円曲線（半径 <i>R</i>）」に入ると、遠心力が一瞬で発生し、激しい横揺れによる乗り心地の悪化や脱線の危険が生じます。
+      </p>
+      <p style="font-size:12.5px; margin:0; line-height:1.6;">
+        この衝撃を緩和するため、直線と円曲線の間に挟み、「曲率半径を無限大から徐々に目的の半径 <i>R</i> へ滑らかに変化させる区間」を緩和曲線と呼びます。
+      </p>
+    </div>
+
+    <!-- 2. 曲率から座標計算までの積分連鎖 -->
+    <div class="theory-sec-title">2. 曲率・接線角・座標の関係性</div>
+<p style="font-size:12.5px; margin:4px 0 6px 0; color:var(--text-sub);">
+      レールの座標 (<i>X</i>, <i>Y</i>) は、「①曲がり具合（曲率）を足し合わせて『レールの向き（接線角）』を求め、②その向きをもとに進んだ距離を足し合わせて『現在地 (<i>X</i>, <i>Y</i>)』を割り出す」という、2段階の積み上げ計算（積分）によって算出されます。
+    </p>
+
+    <!-- SVG図解①：曲率から座標までの概念フロー図 -->
+    <div class="svg-diagram-box">
+      <svg viewBox="0 0 600 135">
+        <defs>
+          <marker id="flow-arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#007bff"/>
+          </marker>
+        </defs>
+
+        <rect x="10" y="15" width="160" height="95" rx="8" fill="#eef5fc" stroke="#007bff" stroke-width="2"/>
+        <text x="90" y="38" font-size="12" font-weight="900" fill="#007bff" text-anchor="middle">① 曲率 κ(s)</text>
+        <text x="90" y="62" font-size="14" font-weight="bold" font-family="serif" fill="#24292f" text-anchor="middle">κ(s) = 1 / R(s)</text>
+        <text x="90" y="92" font-size="11" fill="#555" text-anchor="middle">［レールの曲がり具合］</text>
+
+        <line x1="175" y1="62" x2="215" y2="62" stroke="#007bff" stroke-width="2.5" marker-end="url(#flow-arrow)"/>
+        <text x="195" y="48" font-size="11" font-weight="bold" fill="#007bff" text-anchor="middle">積分</text>
+        <text x="195" y="78" font-size="10" font-family="serif" fill="#666" text-anchor="middle">∫ ds</text>
+
+        <rect x="220" y="15" width="160" height="95" rx="8" fill="#e8f5e9" stroke="#28a745" stroke-width="2"/>
+        <text x="300" y="38" font-size="12" font-weight="900" fill="#28a745" text-anchor="middle">② 接線角 θ(L)</text>
+        <text x="300" y="62" font-size="13" font-weight="bold" font-family="serif" fill="#24292f" text-anchor="middle">θ(L) = ∫ κ(s) ds</text>
+        <text x="300" y="92" font-size="11" fill="#555" text-anchor="middle">［レールの向き］</text>
+
+        <line x1="385" y1="62" x2="425" y2="62" stroke="#007bff" stroke-width="2.5" marker-end="url(#flow-arrow)"/>
+        <text x="405" y="48" font-size="11" font-weight="bold" fill="#007bff" text-anchor="middle">積分</text>
+        <text x="405" y="78" font-size="10" font-family="serif" fill="#666" text-anchor="middle">(cos, sin)</text>
+
+        <rect x="430" y="15" width="160" height="95" rx="8" fill="#fff8e1" stroke="#f59e0b" stroke-width="2"/>
+        <text x="510" y="38" font-size="12" font-weight="900" fill="#d97706" text-anchor="middle">③ 座標 (X, Y)</text>
+        <text x="510" y="62" font-size="12" font-weight="bold" font-family="serif" fill="#24292f" text-anchor="middle">X = ∫ cos(θ(s)) ds</text>
+        <text x="510" y="82" font-size="12" font-weight="bold" font-family="serif" fill="#24292f" text-anchor="middle">Y = ∫ sin(θ(s)) ds</text>
+        <text x="510" y="100" font-size="10" fill="#666" text-anchor="middle">［レールの座標］</text>
+      </svg>
+      <div class="diagram-caption">【図1】 曲率 κ から接線角 θ、座標 (X, Y) への導出フロー</div>
+    </div>
+
+    <!-- SVG図解②：微小要素と微小変位 (dx, dy) -->
+    <div class="svg-diagram-box">
+      <svg viewBox="0 0 540 160">
+        <defs>
+          <marker id="arrow-axis" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#666"/>
+          </marker>
+        </defs>
+
+        <line x1="40" y1="125" x2="490" y2="125" stroke="#aaa" stroke-width="1.5" marker-end="url(#arrow-axis)"/>
+        <text x="500" y="129" font-size="13" font-weight="bold" font-family="serif" fill="#333">X</text>
+        <line x1="40" y1="125" x2="40" y2="20" stroke="#aaa" stroke-width="1.5" marker-end="url(#arrow-axis)"/>
+        <text x="35" y="15" font-size="13" font-weight="bold" font-family="serif" fill="#333">Y</text>
+
+        <path d="M 40 125 Q 220 125 420 45" fill="none" stroke="#007bff" stroke-width="3"/>
+        <text x="120" y="110" font-size="12" font-weight="bold" fill="#007bff">レール</text>
+
+        <line x1="330" y1="79" x2="420" y2="45" stroke="#dc3545" stroke-width="3"/>
+        <text x="365" y="55" font-size="13" font-weight="bold" fill="#dc3545">ds</text>
+
+        <line x1="330" y1="79" x2="420" y2="79" stroke="#d97706" stroke-width="1.8" stroke-dasharray="3,3"/>
+        <text x="350" y="94" font-size="11" font-weight="bold" font-family="monospace" fill="#d97706">dx = cos(θ(s))·ds</text>
+
+        <line x1="420" y1="79" x2="420" y2="45" stroke="#d97706" stroke-width="1.8" stroke-dasharray="3,3"/>
+        <text x="428" y="66" font-size="11" font-weight="bold" font-family="monospace" fill="#d97706">dy = sin(θ(s))·ds</text>
+
+        <path d="M 370 79 A 40 40 0 0 0 367 65" fill="none" stroke="#28a745" stroke-width="2"/>
+        <text x="376" y="72" font-size="12" font-weight="bold" fill="#28a745">θ(s)</text>
+      </svg>
+      <div class="diagram-caption">【図2】 レール微小長 <i>ds</i> と接線角 <i>θ</i>(<i>s</i>)、微小変位 (<i>dx</i>, <i>dy</i>) の幾何関係</div>
+    </div>
+
+    <div class="math-align-grid">
+      <div class="math-lhs"><span class="math-var">θ</span>(<span class="math-var">L</span>)</div>
+      <div class="math-eq">=</div>
+      <div class="math-rhs"><div class="math-int-wrap"><span class="math-int-sym">&int;</span><div class="math-int-bounds"><span><span class="math-var">L</span></span><span>0</span></div></div> <span class="math-var">κ</span>(<span class="math-var">s</span>) <span class="math-var">ds</span> <span class="math-op">[曲率を距離積分して接線角が求まる]</span></div>
+
+      <div class="math-lhs"><span class="math-var">X</span>(<span class="math-var">L</span>)</div>
+      <div class="math-eq">=</div>
+      <div class="math-rhs"><div class="math-int-wrap"><span class="math-int-sym">&int;</span><div class="math-int-bounds"><span><span class="math-var">L</span></span><span>0</span></div></div> <span class="math-op">cos</span>(<span class="math-var">θ</span>(<span class="math-var">s</span>)) <span class="math-var">ds</span> <span class="math-op">[微小変位 dx (= cos(θ(s))ds) を積分して X座標が求まる]</span></div>
+
+      <div class="math-lhs"><span class="math-var">Y</span>(<span class="math-var">L</span>)</div>
+      <div class="math-eq">=</div>
+      <div class="math-rhs"><div class="math-int-wrap"><span class="math-int-sym">&int;</span><div class="math-int-bounds"><span><span class="math-var">L</span></span><span>0</span></div></div> <span class="math-op">sin</span>(<span class="math-var">θ</span>(<span class="math-var">s</span>)) <span class="math-var">ds</span> <span class="math-op">[微小変位 dy (= sin(θ(s))ds) を積分して Y座標が求まる]</span></div>
+    </div>
+
+    <!-- 3. 各曲線別の幾何式（ボタン切り替え式） -->
+    <div class="theory-sec-title">3. 各曲線別の幾何式・積分導出</div>
+    <div class="view-toggle-container" style="width:100%; display:flex; margin-bottom:10px;">
+      <button type="button" class="view-toggle-btn active" id="btnTheoryCirc" onclick="switchTheoryCurve('circ')" style="flex:1;">単曲線</button>
+      <button type="button" class="view-toggle-btn" id="btnTheorySimple" onclick="switchTheoryCurve('simple')" style="flex:1;">単純緩和</button>
+      <button type="button" class="view-toggle-btn" id="btnTheoryFull" onclick="switchTheoryCurve('full')" style="flex:1;">全緩和</button>
+      <button type="button" class="view-toggle-btn" id="btnTheoryInter" onclick="switchTheoryCurve('inter')" style="flex:1;">中間緩和</button>
+    </div>
+
+<!-- 3. 各曲線別の幾何式・積分導出（分数CSS適用版） -->
+    <div id="theory-pane-circ">
+      <div class="step-block">
+        <span class="step-tag">単曲線 (直線 → 単曲線 → 直線)</span>
+        <div style="overflow-x:auto; margin:6px 0 8px 0; border:1px solid #e1e4e8; border-radius:6px;">
+          <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+            <thead>
+              <tr style="background:#f8f9fa;">
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">走行区間</th>
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">区間条件</th>
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">曲率 κ(s)</th>
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">接線角 θ(L)</th>
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">X 座標</th>
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">Y 座標</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="padding:6px 8px; text-align:center; font-weight:bold; border-bottom:1px solid #eee; white-space:nowrap;">入口直線</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); border-bottom:1px solid #eee; white-space:nowrap;">L &lt; 0</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); border-bottom:1px solid #eee; white-space:nowrap;">0</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); border-bottom:1px solid #eee; white-space:nowrap;">0</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); border-bottom:1px solid #eee; white-space:nowrap;">L</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); border-bottom:1px solid #eee; white-space:nowrap;">0</td>
+              </tr>
+              <tr>
+                <td style="padding:6px 8px; text-align:center; font-weight:bold; border-bottom:1px solid #eee; white-space:nowrap;">単曲線</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); border-bottom:1px solid #eee; white-space:nowrap;">0 &le; L &le; CL</td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;"><div class="math-frac"><span class="math-num">1</span><span class="math-den"><i>R</i></span></div></td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;"><div class="math-frac"><span class="math-num"><i>L</i></span><span class="math-den"><i>R</i></span></div></td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;"><i>R</i> sin(<i>θ</i>)</td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;"><i>R</i> (1 &minus; cos(<i>θ</i>))</td>
+              </tr>
+              <tr>
+                <td style="padding:6px 8px; text-align:center; font-weight:bold; white-space:nowrap;">出口直線</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); white-space:nowrap;">L &gt; CL</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); white-space:nowrap;">0</td>
+                <td style="padding:6px 8px; text-align:center; white-space:nowrap;"><i>θ</i><sub><i>CL</i></sub></td>
+                <td style="padding:6px 8px; text-align:center; white-space:nowrap;"><i>X</i><sub><i>CL</i></sub> + &Delta;<i>L</i> cos(<i>θ</i><sub><i>CL</i></sub>)</td>
+                <td style="padding:6px 8px; text-align:center; white-space:nowrap;"><i>Y</i><sub><i>CL</i></sub> + &Delta;<i>L</i> sin(<i>θ</i><sub><i>CL</i></sub>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="font-size:11.5px; line-height:1.6; color:var(--text-sub); margin-top:6px;">
+          <div style="font-weight:bold; color:var(--text-main); margin-bottom:2px;">【注釈】</div>
+          <div class="note-hanging">・&Delta;<i>L</i> = <i>L</i> &minus; <i>CL</i>（単曲線終点からの超過距離）</div>
+          <div class="note-hanging">・<i>θ</i><sub><i>CL</i></sub> = <div class="math-frac" style="font-size:0.9em;"><span class="math-num"><i>CL</i></span><span class="math-den"><i>R</i></span></div>（単曲線終点における接線角）</div>
+          <div class="note-hanging">・(<i>X</i><sub><i>CL</i></sub>, <i>Y</i><sub><i>CL</i></sub>) = (<i>R</i> sin(<i>θ</i><sub><i>CL</i></sub>), <i>R</i>(1 &minus; cos(<i>θ</i><sub><i>CL</i></sub>)))（単曲線終点座標）</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 単純緩和曲線ペイン -->
+    <div id="theory-pane-simple" style="display:none;">
+      <div class="step-block">
+        <span class="step-tag">単純緩和曲線 (直線 → 緩和 → 単曲線)</span>
+        <div style="overflow-x:auto; margin:6px 0 8px 0; border:1px solid #e1e4e8; border-radius:6px;">
+          <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+            <thead>
+              <tr style="background:#f8f9fa;">
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">走行区間</th>
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">区間条件</th>
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">曲率 κ(s)</th>
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">接線角 θ(L)</th>
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">X 座標</th>
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">Y 座標</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="padding:6px 8px; text-align:center; font-weight:bold; border-bottom:1px solid #eee; white-space:nowrap;">入口直線</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); border-bottom:1px solid #eee; white-space:nowrap;">L &lt; 0</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); border-bottom:1px solid #eee; white-space:nowrap;">0</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); border-bottom:1px solid #eee; white-space:nowrap;">0</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); border-bottom:1px solid #eee; white-space:nowrap;">L</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); border-bottom:1px solid #eee; white-space:nowrap;">0</td>
+              </tr>
+              <tr>
+                <td style="padding:6px 8px; text-align:center; font-weight:bold; border-bottom:1px solid #eee; white-space:nowrap;">緩和曲線</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); border-bottom:1px solid #eee; white-space:nowrap;">0 &le; L &le; TCL</td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;"><div class="math-frac"><span class="math-num"><i>s</i></span><span class="math-den"><i>TCL</i>・<i>R</i></span></div></td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;"><div class="math-frac"><span class="math-num"><i>L</i><sup>2</sup></span><span class="math-den">2・<i>TCL</i>・<i>R</i></span></div></td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;">&int;<sub>0</sub><sup><i>L</i></sup> cos(<i>θ</i>(<i>s</i>)) <i>ds</i></td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;">&int;<sub>0</sub><sup><i>L</i></sup> sin(<i>θ</i>(<i>s</i>)) <i>ds</i></td>
+              </tr>
+              <tr>
+                <td style="padding:6px 8px; text-align:center; font-weight:bold; white-space:nowrap;">単曲線</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); white-space:nowrap;">L &gt; TCL</td>
+                <td style="padding:6px 8px; text-align:center; white-space:nowrap;"><div class="math-frac"><span class="math-num">1</span><span class="math-den"><i>R</i></span></div></td>
+                <td style="padding:6px 8px; text-align:center; white-space:nowrap;"><i>θ</i><sub><i>T</i></sub> + <div class="math-frac"><span class="math-num">&Delta;<i>L</i></span><span class="math-den"><i>R</i></span></div></td>
+                <td style="padding:6px 8px; text-align:center; white-space:nowrap;"><i>X</i><sub><i>T</i></sub> + <i>X'</i>cos(<i>θ</i><sub><i>T</i></sub>) &minus; <i>Y'</i>sin(<i>θ</i><sub><i>T</i></sub>)</td>
+                <td style="padding:6px 8px; text-align:center; white-space:nowrap;"><i>Y</i><sub><i>T</i></sub> + <i>X'</i>sin(<i>θ</i><sub><i>T</i></sub>) + <i>Y'</i>cos(<i>θ</i><sub><i>T</i></sub>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="font-size:11.5px; line-height:1.6; color:var(--text-sub); margin-top:6px;">
+          <div style="font-weight:bold; color:var(--text-main); margin-bottom:2px;">【注釈】</div>
+          <div class="note-hanging">・緩和曲線区間の座標 (<i>X</i>, <i>Y</i>) は、シンプソン則（<i>N</i> = 100）による数値積分で算出</div>
+          <div class="note-hanging">・<i>θ</i><sub><i>T</i></sub> = <div class="math-frac" style="font-size:0.9em;"><span class="math-num"><i>TCL</i></span><span class="math-den">2・<i>R</i></span></div>（緩和終点における接線角）</div>
+          <div class="note-hanging">・(<i>X</i><sub><i>T</i></sub>, <i>Y</i><sub><i>T</i></sub>)：緩和終点（<i>L</i> = <i>TCL</i>）における積分座標</div>
+          <div class="note-hanging">・&Delta;<i>L</i> = <i>L</i> &minus; <i>TCL</i>（単曲線区間の超過距離）</div>
+          <div class="note-hanging">・<i>X'</i> = <i>R</i> sin(&Delta;<i>L</i> / <i>R</i>), &nbsp; <i>Y'</i> = <i>R</i> (1 &minus; cos(&Delta;<i>L</i> / <i>R</i>))（単曲線ローカル座標）</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 全緩和曲線ペイン -->
+    <div id="theory-pane-full" style="display:none;">
+      <div class="step-block">
+        <span class="step-tag">全緩和曲線 (直線 → 緩和1 → 緩和2 → 直線)</span>
+        <div style="overflow-x:auto; margin:6px 0 8px 0; border:1px solid #e1e4e8; border-radius:6px;">
+          <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+            <thead>
+              <tr style="background:#f8f9fa;">
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">走行区間</th>
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">区間条件</th>
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">曲率 κ(s)</th>
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">接線角 θ(L)</th>
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">X 座標</th>
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">Y 座標</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="padding:6px 8px; text-align:center; font-weight:bold; border-bottom:1px solid #eee; white-space:nowrap;">入口直線</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); border-bottom:1px solid #eee; white-space:nowrap;">L &lt; 0</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); border-bottom:1px solid #eee; white-space:nowrap;">0</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); border-bottom:1px solid #eee; white-space:nowrap;">0</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); border-bottom:1px solid #eee; white-space:nowrap;">L</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); border-bottom:1px solid #eee; white-space:nowrap;">0</td>
+              </tr>
+              <tr>
+                <td style="padding:6px 8px; text-align:center; font-weight:bold; border-bottom:1px solid #eee; white-space:nowrap;">緩和区間1</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); border-bottom:1px solid #eee; white-space:nowrap;">0 &le; L &le; TCL/2</td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;"><div class="math-frac"><span class="math-num">2<i>s</i></span><span class="math-den"><i>R</i>・<i>TCL</i></span></div></td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;"><div class="math-frac"><span class="math-num"><i>L</i><sup>2</sup></span><span class="math-den"><i>R</i>・<i>TCL</i></span></div></td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;">&int;<sub>0</sub><sup><i>L</i></sup> cos(<i>θ</i>(<i>s</i>)) <i>ds</i></td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;">&int;<sub>0</sub><sup><i>L</i></sup> sin(<i>θ</i>(<i>s</i>)) <i>ds</i></td>
+              </tr>
+              <tr>
+                <td style="padding:6px 8px; text-align:center; font-weight:bold; border-bottom:1px solid #eee; white-space:nowrap;">緩和区間2</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); border-bottom:1px solid #eee; white-space:nowrap;">TCL/2 &lt; L &le; TCL</td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;"><div class="math-frac"><span class="math-num">2(<i>TCL</i> &minus; <i>s</i>)</span><span class="math-den"><i>R</i>・<i>TCL</i></span></div></td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;"><div class="math-frac"><span class="math-num">2<i>TCL</i>・<i>L</i> &minus; <i>L</i><sup>2</sup> &minus; <i>TCL</i><sup>2</sup>/2</span><span class="math-den"><i>R</i>・<i>TCL</i></span></div></td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;"><i>X</i><sub><i>half</i></sub> + &int;<sub><i>TCL</i>/2</sub><sup><i>L</i></sup> cos(<i>θ</i>(<i>s</i>)) <i>ds</i></td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;"><i>Y</i><sub><i>half</i></sub> + &int;<sub><i>TCL</i>/2</sub><sup><i>L</i></sup> sin(<i>θ</i>(<i>s</i>)) <i>ds</i></td>
+              </tr>
+              <tr>
+                <td style="padding:6px 8px; text-align:center; font-weight:bold; white-space:nowrap;">出口直線</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); white-space:nowrap;">L &gt; TCL</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); white-space:nowrap;">0</td>
+                <td style="padding:6px 8px; text-align:center; white-space:nowrap;"><i>θ</i><sub><i>T</i></sub></td>
+                <td style="padding:6px 8px; text-align:center; white-space:nowrap;"><i>X</i><sub><i>T</i></sub> + &Delta;<i>L</i> cos(<i>θ</i><sub><i>T</i></sub>)</td>
+                <td style="padding:6px 8px; text-align:center; white-space:nowrap;"><i>Y</i><sub><i>T</i></sub> + &Delta;<i>L</i> sin(<i>θ</i><sub><i>T</i></sub>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="font-size:11.5px; line-height:1.6; color:var(--text-sub); margin-top:6px;">
+          <div style="font-weight:bold; color:var(--text-main); margin-bottom:2px;">【注釈】</div>
+          <div class="note-hanging">・緩和区間の座標 (<i>X</i>, <i>Y</i>) は、シンプソン則（<i>N</i> = 100）による数値積分で算出</div>
+          <div class="note-hanging">・(<i>X</i><sub><i>half</i></sub>, <i>Y</i><sub><i>half</i></sub>)：中央変曲点（<i>L</i> = <i>TCL</i> / 2）における積分座標</div>
+          <div class="note-hanging">・<i>θ</i><sub><i>T</i></sub> = <div class="math-frac" style="font-size:0.9em;"><span class="math-num"><i>TCL</i></span><span class="math-den">2・<i>R</i></span></div>（緩和終点における接線角）</div>
+          <div class="note-hanging">・(<i>X</i><sub><i>T</i></sub>, <i>Y</i><sub><i>T</i></sub>)：緩和終点（<i>L</i> = <i>TCL</i>）における積分座標</div>
+          <div class="note-hanging">・&Delta;<i>L</i> = <i>L</i> &minus; <i>TCL</i>（出口直線区間の超過距離）</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 中間緩和曲線ペイン -->
+    <div id="theory-pane-inter" style="display:none;">
+      <div class="step-block">
+        <span class="step-tag">中間緩和曲線 (単曲線R1 → 緩和 → 単曲線R2)</span>
+        <div style="overflow-x:auto; margin:6px 0 8px 0; border:1px solid #e1e4e8; border-radius:6px;">
+          <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+            <thead>
+              <tr style="background:#f8f9fa;">
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">走行区間</th>
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">区間条件</th>
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">曲率 κ(s)</th>
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">接線角 θ(L)</th>
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">X 座標</th>
+                <th style="padding:6px 8px; text-align:center; border-bottom:1px solid #e1e4e8; white-space:nowrap;">Y 座標</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="padding:6px 8px; text-align:center; font-weight:bold; border-bottom:1px solid #eee; white-space:nowrap;">単曲線R1</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); border-bottom:1px solid #eee; white-space:nowrap;">L &lt; 0</td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;"><div class="math-frac"><span class="math-num">1</span><span class="math-den"><i>R</i><sub>1</sub></span></div></td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;"><div class="math-frac"><span class="math-num"><i>L</i></span><span class="math-den"><i>R</i><sub>1</sub></span></div></td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;"><i>R</i><sub>1</sub> sin(<i>θ</i>)</td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;"><i>R</i><sub>1</sub> (1 &minus; cos(<i>θ</i>))</td>
+              </tr>
+              <tr>
+                <td style="padding:6px 8px; text-align:center; font-weight:bold; border-bottom:1px solid #eee; white-space:nowrap;">中間緩和</td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;">0 &le; L &le; TCL</td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;"><div class="math-frac"><span class="math-num">1</span><span class="math-den"><i>R</i><sub>1</sub></span></div> + <div class="math-frac"><span class="math-num"><i>s</i></span><span class="math-den"><i>TCL</i></span></div>(<div class="math-frac"><span class="math-num">1</span><span class="math-den"><i>R</i><sub>2</sub></span></div> &minus; <div class="math-frac"><span class="math-num">1</span><span class="math-den"><i>R</i><sub>1</sub></span></div>)</td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;"><div class="math-frac"><span class="math-num"><i>L</i></span><span class="math-den"><i>R</i><sub>1</sub></span></div> + <div class="math-frac"><span class="math-num"><i>L</i><sup>2</sup></span><span class="math-den">2・<i>TCL</i></span></div>(<div class="math-frac"><span class="math-num">1</span><span class="math-den"><i>R</i><sub>2</sub></span></div> &minus; <div class="math-frac"><span class="math-num">1</span><span class="math-den"><i>R</i><sub>1</sub></span></div>)</td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;">&int;<sub>0</sub><sup><i>L</i></sup> cos(<i>θ</i>(<i>s</i>)) <i>ds</i></td>
+                <td style="padding:6px 8px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap;">&int;<sub>0</sub><sup><i>L</i></sup> sin(<i>θ</i>(<i>s</i>)) <i>ds</i></td>
+              </tr>
+              <tr>
+                <td style="padding:6px 8px; text-align:center; font-weight:bold; white-space:nowrap;">単曲線R2</td>
+                <td style="padding:6px 8px; text-align:center; font-family:var(--mono); white-space:nowrap;">L &gt; TCL</td>
+                <td style="padding:6px 8px; text-align:center; white-space:nowrap;"><div class="math-frac"><span class="math-num">1</span><span class="math-den"><i>R</i><sub>2</sub></span></div></td>
+                <td style="padding:6px 8px; text-align:center; white-space:nowrap;"><i>θ</i><sub><i>T</i></sub> + <div class="math-frac"><span class="math-num">&Delta;<i>L</i></span><span class="math-den"><i>R</i><sub>2</sub></span></div></td>
+                <td style="padding:6px 8px; text-align:center; white-space:nowrap;"><i>X</i><sub><i>T</i></sub> + <i>X'</i>cos(<i>θ</i><sub><i>T</i></sub>) &minus; <i>Y'</i>sin(<i>θ</i><sub><i>T</i></sub>)</td>
+                <td style="padding:6px 8px; text-align:center; white-space:nowrap;"><i>Y</i><sub><i>T</i></sub> + <i>X'</i>sin(<i>θ</i><sub><i>T</i></sub>) + <i>Y'</i>cos(<i>θ</i><sub><i>T</i></sub>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="font-size:11.5px; line-height:1.6; color:var(--text-sub); margin-top:6px;">
+          <div style="font-weight:bold; color:var(--text-main); margin-bottom:2px;">【注釈】</div>
+          <div class="note-hanging">・中間緩和区間の座標 (<i>X</i>, <i>Y</i>) は、シンプソン則（<i>N</i> = 100）による数値積分で算出</div>
+          <div class="note-hanging">・<i>θ</i><sub><i>T</i></sub> = <div class="math-frac" style="font-size:0.9em;"><span class="math-num"><i>TCL</i></span><span class="math-den">2</span></div> (<div class="math-frac" style="font-size:0.9em;"><span class="math-num">1</span><span class="math-den"><i>R</i><sub>1</sub></span></div> + <div class="math-frac" style="font-size:0.9em;"><span class="math-num">1</span><span class="math-den"><i>R</i><sub>2</sub></span></div>)（緩和終点における接線角）</div>
+          <div class="note-hanging">・(<i>X</i><sub><i>T</i></sub>, <i>Y</i><sub><i>T</i></sub>)：緩和終点（<i>L</i> = <i>TCL</i>）における積分座標</div>
+          <div class="note-hanging">・&Delta;<i>L</i> = <i>L</i> &minus; <i>TCL</i>（単曲線R2区間の超過距離）</div>
+          <div class="note-hanging">・<i>X'</i> = <i>R</i><sub>2</sub> sin(&Delta;<i>L</i> / <i>R</i><sub>2</sub>), &nbsp; <i>Y'</i> = <i>R</i><sub>2</sub> (1 &minus; cos(&Delta;<i>L</i> / <i>R</i><sub>2</sub>))（単曲線R2ローカル座標）</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. 通り値の計算根拠（SVG図解 - 修正版） -->
+    <div class="theory-sec-title">4. 通り値の計算方法</div>
+    <p style="font-size:12.5px; margin:4px 0 6px 0; color:var(--text-sub);">
+      通り値検測においてゲージをあてる向きは、鉛直方向ではなく<strong>「レールに直角な方向」</strong>です。本アプリでは通り値を測定点における接線角度θを用いて計算しています。
+    </p>
+
+    <!-- SVG図解③：通り値の幾何計算（位置・表記・タイトル調整版） -->
+    <div class="svg-diagram-box">
+      <svg viewBox="0 0 540 220">
+        <!-- レール青線（S, P, E を完全通過する円弧: 中心 172.9, -307.9, 半径 485.7） -->
+        <path d="M 20 153 A 485.7 485.7 0 0 0 520 32" fill="none" stroke="#007bff" stroke-width="3.5"/>
+        <!-- レールラベル（右に2文字、下に1文字移動: x=350->375, y=110->124） -->
+        <text x="375" y="115" font-size="12" font-weight="bold" fill="#007bff">レール</text>
+
+        <!-- 弦の直線 S - E (赤線) -->
+        <line x1="50" y1="162" x2="490" y2="60" stroke="#dc3545" stroke-width="2.5"/>
+
+        <!-- 始端 S(Xs, Ys) -->
+        <circle cx="50" cy="162" r="5" fill="#dc3545"/>
+        <text x="18" y="185" font-size="12" font-weight="bold" fill="#dc3545">始端 S(Xs, Ys)</text>
+
+        <!-- 終端 E(Xe, Ye)（1.5文字分左へ移動: x=435->417） -->
+        <circle cx="490" cy="60" r="5" fill="#dc3545"/>
+        <text x="410" y="58" font-size="12" font-weight="bold" fill="#dc3545">終端 E(Xe, Ye)</text>
+
+        <!-- 弦直線の式テキスト（式1つ分下へ移動: y=110->124） -->
+        <text x="90" y="124" font-size="12" font-weight="bold" fill="#dc3545">弦直線 y = Ax + B</text>
+
+        <!-- 測定点 P(Xp, Yp) -->
+        <circle cx="270" cy="168" r="5.5" fill="#24292f"/>
+        <text x="270" y="196" font-size="13" font-weight="bold" fill="#24292f" text-anchor="middle">測定点 P(Xp, Yp)</text>
+
+        <!-- 水平基準線（Pから真右への緑点線） -->
+        <line x1="270" y1="168" x2="385" y2="168" stroke="#28a745" stroke-width="1.5" stroke-dasharray="4,3"/>
+
+        <!-- 接線方向ベクトル（緑点線） -->
+        <line x1="210" y1="180" x2="365" y2="149" stroke="#28a745" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <text x="372" y="152" font-size="11" font-weight="bold" fill="#28a745">接線方向</text>
+
+        <!-- 水平線と接線の間の角度θ -->
+        <path d="M 325 168 A 55 55 0 0 0 323.9 157.2" fill="none" stroke="#28a745" stroke-width="2"/>
+        <text x="333" y="165" font-size="12" font-weight="bold" fill="#28a745">θ</text>
+
+        <!-- 鉛直差 Δy -->
+        <line x1="270" y1="168" x2="270" y2="111" stroke="#888" stroke-width="1.5" stroke-dasharray="3,3"/>
+        <circle cx="270" cy="111" r="3" fill="#888"/>
+        <text x="276" y="135" font-size="11" font-family="monospace" fill="#666">Δy (鉛直差)</text>
+
+        <!-- 通り値 v（「(法線距離)」を削除） -->
+        <line x1="270" y1="168" x2="259" y2="114" stroke="#e83e8c" stroke-width="2.5"/>
+        <circle cx="259" cy="114" r="3" fill="#e83e8c"/>
+        <text x="210" y="152" font-size="12.5" font-weight="900" fill="#e83e8c">通り値 v</text>
+
+        <!-- 直角マーク -->
+        <path d="M 266 156 L 273 154 L 275 166" fill="none" stroke="#28a745" stroke-width="1.5"/>
+      </svg>
+      <div class="diagram-caption">【図3】 弦直線 <i>y</i> = <i>Ax</i> + <i>B</i> と測定点 <i>P</i> における通り値 <i>v</i> の幾何学的関係</div>
+    </div>
+
+<!-- SVG図解④：通り値 v の幾何分解と Δy の関係（位置微調整版） -->
+    <div class="svg-diagram-box">
+      <svg viewBox="0 0 540 260">
+        <!-- 弦直線 (赤実線: 傾き A) -->
+        <line x1="80" y1="165" x2="410" y2="4" stroke="#dc3545" stroke-width="2.5"/>
+        <!-- 弦直線（傾き A）：1文字分上へ移動 (y=130->116) -->
+        <text x="80" y="116" font-size="12" font-weight="bold" fill="#dc3545">弦直線 (傾き A)</text>
+
+        <!-- 鉛直基準線 PQ (灰色点線) -->
+        <line x1="260" y1="210" x2="260" y2="77" stroke="#888" stroke-width="1.5" stroke-dasharray="3,3"/>
+        <circle cx="260" cy="77" r="4" fill="#888"/>
+
+        <!-- 水平補助線 HK (アンバーオレンジ点線) -->
+        <line x1="215" y1="99" x2="260" y2="99" stroke="#d97706" stroke-width="1.8" stroke-dasharray="3,3"/>
+        <circle cx="260" cy="99" r="3.5" fill="#d97706"/>
+        <path d="M 252 99 L 252 107 L 260 107" fill="none" stroke="#d97706" stroke-width="1.2"/>
+        <!-- v·sinθ：線との被りを避けて右下へ移動 (x=237->245, y=113->119) -->
+        <text x="242" y="117" font-size="11" font-weight="bold" font-family="monospace" fill="#d97706" text-anchor="middle">v·sinθ</text>
+
+        <!-- 通り値線 PH (ピンク実線: 法線方向 v) -->
+        <line x1="260" y1="210" x2="215" y2="99" stroke="#e83e8c" stroke-width="2.5"/>
+        <circle cx="215" cy="99" r="4.5" fill="#e83e8c"/>
+        <!-- 通り値 v：ピンク線にしっかり寄せる (x=200->222, y=165->160) -->
+        <text x="222" y="160" font-size="12" font-weight="900" fill="#e83e8c">v</text>
+
+        <!-- 接線方向線 (緑点線) -->
+        <line x1="170" y1="246" x2="350" y2="174" stroke="#28a745" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <text x="355" y="174" font-size="11" font-weight="bold" fill="#28a745">接線方向</text>
+
+        <!-- 水平基準線 (緑点線) -->
+        <line x1="260" y1="210" x2="370" y2="210" stroke="#28a745" stroke-width="1.5" stroke-dasharray="4,3"/>
+
+        <!-- 接線角 θ (水平と接線) -->
+        <path d="M 310 210 A 50 50 0 0 0 306.4 191.3" fill="none" stroke="#28a745" stroke-width="2"/>
+        <text x="318" y="204" font-size="12" font-weight="bold" fill="#28a745">θ</text>
+
+        <!-- 直角マーク (P点) -->
+        <path d="M 255.6 199.1 L 266.7 194.6 L 271.1 205.5" fill="none" stroke="#28a745" stroke-width="1.5"/>
+
+        <!-- 傾き角 θ (鉛直と法線) -->
+        <path d="M 260 165 A 45 45 0 0 0 243.1 168.4" fill="none" stroke="#e83e8c" stroke-width="1.8"/>
+        <text x="248" y="160" font-size="11" font-weight="bold" fill="#e83e8c">θ</text>
+
+        <!-- ① タテ寸法線: PK (青線) -->
+        <line x1="280" y1="210" x2="295" y2="210" stroke="#aaa" stroke-width="1"/>
+        <line x1="260" y1="99" x2="295" y2="99" stroke="#aaa" stroke-width="1"/>
+        <line x1="290" y1="210" x2="290" y2="99" stroke="#007bff" stroke-width="1.5"/>
+        <path d="M 287 205 L 290 210 L 293 205 M 287 104 L 290 99 L 293 104" fill="none" stroke="#007bff" stroke-width="1.5"/>
+        <text x="296" y="158" font-size="11.5" font-weight="bold" fill="#007bff">① v·cosθ</text>
+
+        <!-- ② タテ寸法線: KQ (赤線) -->
+        <line x1="260" y1="77" x2="295" y2="77" stroke="#aaa" stroke-width="1"/>
+        <line x1="290" y1="99" x2="290" y2="77" stroke="#dc3545" stroke-width="1.5"/>
+        <path d="M 287 95 L 290 99 L 293 95 M 287 81 L 290 77 L 293 81" fill="none" stroke="#dc3545" stroke-width="1.5"/>
+        <text x="296" y="91" font-size="11.5" font-weight="bold" fill="#dc3545">② (v·sinθ)·A</text>
+
+        <!-- 全体寸法線: PQ（引き出し線を約2文字分短縮: x2=445->420, 寸法線 x=440->415, テキスト x=448->423） -->
+        <line x1="280" y1="210" x2="420" y2="210" stroke="#aaa" stroke-width="1"/>
+        <line x1="260" y1="77" x2="420" y2="77" stroke="#aaa" stroke-width="1"/>
+        <line x1="415" y1="210" x2="415" y2="77" stroke="#24292f" stroke-width="2"/>
+        <path d="M 411 204 L 415 210 L 419 204 M 411 83 L 415 77 L 419 83" fill="none" stroke="#24292f" stroke-width="2"/>
+        <text x="423" y="138" font-size="12.5" font-weight="900" fill="#24292f">全体の鉛直差 Δy</text>
+        <text x="423" y="156" font-size="11.5" font-weight="bold" fill="#24292f">= ① + ②</text>
+
+        <!-- 測定点 P -->
+        <circle cx="260" cy="210" r="5.5" fill="#24292f"/>
+        <text x="260" y="235" font-size="13" font-weight="bold" fill="#24292f" text-anchor="middle">測定点 P(Xp, Yp)</text>
+      </svg>
+      <div class="diagram-caption">【図4】 通り値 <i>v</i> の成分分解と鉛直差 &Delta;<i>y</i> の幾何学的関係</div>
+    </div>
+
+    <!-- 幾何的分解の解説ブロック -->
+    <div class="step-block" style="background:#fcfcfd; border-left-color:#e83e8c;">
+      <span class="step-tag" style="background:#fce8f3; color:#e83e8c;">式導出</span>
+      <strong>通り値v計算式の導出</strong>
+      <div class="math-align-grid" style="margin-top:6px;">
+        <div class="math-lhs">&Delta;<span class="math-var">y</span></div>
+        <div class="math-eq">=</div>
+        <div class="math-rhs"><span class="math-op">[① 通り値v自身の縦成分]</span> + <span class="math-op">[② 弦勾配による追加の縦成分]</span></div>
+
+        <div class="math-lhs"></div>
+        <div class="math-eq">=</div>
+        <div class="math-rhs"><span class="math-var">v</span><span class="math-op">cos</span>(<span class="math-var">θ</span>) + (<span class="math-var">v</span><span class="math-op">sin</span>(<span class="math-var">θ</span>)) &times; <span class="math-var">A</span></div>
+
+        <div class="math-lhs"></div>
+        <div class="math-eq">=</div>
+        <div class="math-rhs"><span class="math-var">v</span> ( <span class="math-op">cos</span>(<span class="math-var">θ</span>) + <span class="math-var">A</span><span class="math-op">sin</span>(<span class="math-var">θ</span>) )</div>
+
+        <div class="math-lhs"><span class="math-var">v</span></div>
+        <div class="math-eq">=</div>
+        <div class="math-rhs"><div class="math-frac"><span class="math-num">&Delta;<span class="math-var">y</span></span><span class="math-den"><span class="math-op">cos</span>(<span class="math-var">θ</span>) + <span class="math-var">A</span>・<span class="math-op">sin</span>(<span class="math-var">θ</span>)</span></div></div>
+      </div>
+    </div>
+
+<!-- 使用する式一覧ブロック -->
+    <div class="step-block" style="background:#fcfcfd; border-left-color:var(--theme-main);">
+      <span class="step-tag">式一覧</span>
+      <strong>通り値計算に使用する式一覧</strong>
+      <div class="math-align-grid" style="margin-top:6px;">
+        <div class="math-lhs">弦直線式</div>
+        <div class="math-eq">=</div>
+        <div class="math-rhs"><span class="math-var">y</span> = <span class="math-var">A</span>・<span class="math-var">x</span> + <span class="math-var">B</span> <span class="math-op">[傾き A = (Ye&minus;Ys)/(Xe&minus;Xs), 切片 B = Ys &minus; A・Xs]</span></div>
+
+        <div class="math-lhs"><span class="math-op">&Delta;</span><span class="math-var">y</span> (鉛直差)</div>
+        <div class="math-eq">=</div>
+        <div class="math-rhs">(<span class="math-var">A</span>・<span class="math-var">X</span><span class="math-sub">p</span> + <span class="math-var">B</span>) &minus; <span class="math-var">Y</span><span class="math-sub">p</span> <span class="math-op">[弦の鉛直高とレールY座標の差]</span></div>
+
+        <div class="math-lhs"><span class="math-var">v</span> (通り値)</div>
+        <div class="math-eq">=</div>
+        <div class="math-rhs"><div class="math-frac"><span class="math-num"><span class="math-op">&Delta;</span><span class="math-var">y</span></span><span class="math-den"><span class="math-op">cos</span>(<span class="math-var">θ</span>) + <span class="math-var">A</span>・<span class="math-op">sin</span>(<span class="math-var">θ</span>)</span></div> <span class="math-op">[レール直角方向の通り値 (m)]</span></div>
+
+        <div class="math-lhs"><span class="math-var">v</span> (通り値)</div>
+        <div class="math-eq">=</div>
+        <div class="math-rhs"><span class="math-var">v</span> &times; 1000 <span class="math-op">[mm単位に換算]</span></div>
+      </div>
+    </div>
+
+<!-- 5. シンプソン法の解説（展開式・目盛り説明・高精度メリット追記版） -->
+    <div class="theory-sec-title">5. 【解説】シンプソン法（数値積分）による高精度化</div>
+    <div class="step-block" style="border-left-color:var(--theme-main); background:#fcfdfc;">
+      <p style="font-size:12.5px; margin:0 0 6px 0; line-height:1.6;">
+        緩和曲線の積分に現れる ∫cos(<i>s</i>²)<i>ds</i> や ∫sin(<i>s</i>²)<i>ds</i> は<strong>「フレネル積分」</strong>と呼ばれ、初等数学（sin, cos など）の代数式で解くことが数学的に不可能です。
+      </p>
+      <p style="font-size:12.5px; margin:0 0 8px 0; line-height:1.6;">
+        本アプリでは区間を等分割して高精度に数値積分する<strong>「シンプソン法（Simpson's rule, <i>N</i> = 100 分割）」</strong>を採用しています。
+      </p>
+
+      <!-- 展開形の数式表示 -->
+      <div class="math-align-grid" style="background:#ffffff;">
+        <div class="math-lhs"><div class="math-int-wrap"><span class="math-int-sym">&int;</span><div class="math-int-bounds"><span><span class="math-var">b</span></span><span><span class="math-var">a</span></span></div></div> <span class="math-var">f</span>(<span class="math-var">x</span>)<span class="math-var">dx</span></div>
+        <div class="math-eq">&approx;</div>
+        <div class="math-rhs"><div class="math-frac"><span class="math-num"><span class="math-var">h</span></span><span class="math-den">3</span></div> [ <span class="math-var">f</span>(<span class="math-var">x</span><span class="math-sub">0</span>) + 4<span class="math-var">f</span>(<span class="math-var">x</span><span class="math-sub">1</span>) + 2<span class="math-var">f</span>(<span class="math-var">x</span><span class="math-sub">2</span>) + 4<span class="math-var">f</span>(<span class="math-var">x</span><span class="math-sub">3</span>) + &hellip; + 4<span class="math-var">f</span>(<span class="math-var">x</span><span class="math-sub">n&minus;1</span>) + <span class="math-var">f</span>(<span class="math-var">x</span><span class="math-sub">n</span>) ]</div>
+      </div>
+
+<!-- 目盛り地点と重みづけの解説 -->
+      <div style="font-size:12px; margin:8px 0 6px 0; line-height:1.6; color:var(--text-main);">
+        <div style="font-weight:bold; margin-bottom:4px;">【目盛り地点 <i>x</i><sub>0</sub> 〜 <i>x</i><sub><i>n</i></sub> と重み（1 : 4 : 2）の意味】</div>
+        <div style="padding-left: 1.2em; text-indent: -1.2em; margin-bottom: 4px;">
+          ・<i>x</i><sub>0</sub>, <i>x</i><sub>1</sub>, &hellip;, <i>x</i><sub><i>n</i></sub> は、計算区間（始点 <i>a</i> から終点 <i>b</i>）を等間隔（刻み幅 <i>h</i>）で100等分した<strong>各測定目盛りの位置</strong>です（<i>x</i><sub>0</sub> = 始点, <i>x</i><sub><i>n</i></sub> = 終点）。
+        </div>
+        <div style="padding-left: 1.2em; text-indent: -1.2em;">
+          ・各目盛りを直線で結ぶ単純な台形近似とは異なり、<strong>連続する3地点ごとに滑らかな「2次放物線」をあてはめて面積を算出</strong>します。放物線で計算すると各区間の比率が「1 : 4 : 1」となり、隣り合う区間を合算すると境界部（偶数番）が重なり合うため、「1 : 4 : 2 : 4 &hellip; 2 : 4 : 1」という重みづけになります。
+        </div>
+      </div>
+      <!-- 高精度化のメリット -->
+      <p style="font-size:12px; margin:0; line-height:1.6; color:var(--text-main);">
+        <strong>【放物線近似による高精度のメリット】</strong><br>
+        曲率変化に伴うレールの微妙な「たわみ・ふくらみ」を放物線がぴったり追従して捉えるため、直線近似に比べて圧倒的に高い精度を発揮します。本アプリでは <i>N</i> = 100 分割とすることで、急曲線（小半径 <i>R</i>）や長大緩和曲線であっても計算誤差が <strong>0.0001 mm 未満</strong>に抑えられ、ミリ以下の信頼性を保証しています。
+      </p>
+    </div>
+
+    <div class="modal-btn-stack">
+      <button type="button" class="modal-btn modal-btn-cancel" onclick="closeAllModals()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- データ出力モーダル（統合1ステップ版） -->
+<div class="modal-overlay" id="modalExportMethod">
+  <div class="modal-card">
+    <h4>📤 データ出力</h4>
+
+    <div id="modalStdFormatSection" style="margin-bottom: 14px;">
+      <div style="font-size:12px; font-weight:900; color:var(--text-sub); margin-bottom:6px;">出力形式の選択:</div>
+      <div class="view-toggle-container" style="width:100%; display:flex;">
+        <button type="button" class="view-toggle-btn active" id="btnModalInspect" onclick="setExportStdFormat(2)" style="flex:1;">検測表</button>
+        <button type="button" class="view-toggle-btn" id="btnModalChord" onclick="setExportStdFormat(1)" style="flex:1;">弦別表</button>
+      </div>
+    </div>
+
+    <div class="modal-btn-stack">
+      <button type="button" class="modal-btn modal-btn-primary" onclick="executeExport('clipboard')">
+        📋 クリップボードにコピー
+      </button>
+      <button type="button" class="modal-btn modal-btn-good" onclick="executeExport('csv')">
+        💾 CSVファイルとして保存
+      </button>
+      <button type="button" class="modal-btn modal-btn-cancel" onclick="closeAllModals()">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   1. 入力欄の自動全選択
+   ========================================================= */
+document.addEventListener('focusin', (e) => {
+  if (e.target && e.target.tagName === 'INPUT' && e.target.type !== 'radio' && e.target.type !== 'checkbox') {
+    setTimeout(() => {
+      e.target.select();
+    }, 0);
+  }
+});
+
+/* =========================================================
+   2. 共通数値取得ヘルパー（0入力を保持）
+   ========================================================= */
+function getVal(id, defaultVal) {
+  const el = document.getElementById(id);
+  if (!el) return defaultVal;
+  const valStr = el.value.trim();
+  if (valStr === '') return defaultVal;
+  const num = parseFloat(valStr);
+  return isNaN(num) ? defaultVal : num;
+}
+
+/* =========================================================
+   3. 数学・線形計算エンジン & 諸元保持
+   ========================================================= */
+const SIMPSON_N = 100;
+
+function simpsonIntegrate(f, a, b, n = SIMPSON_N) {
+  if (a === b) return 0;
+  if (n % 2 !== 0) n++;
+  const h = (b - a) / n;
+  let sum = f(a) + f(b);
+  for (let i = 1; i < n; i++) {
+    const x = a + i * h;
+    sum += (i % 2 === 0 ? 2 : 4) * f(x);
+  }
+  return (h / 3) * sum;
+}
+
+const savedCurveParams = {
+  R: 400,
+  CL: 30,
+  TCL: 30,
+  R1: 600,
+  R2: 300
+};
+
+function saveCurrentInputsToMemory() {
+  if (document.getElementById('p_R')) savedCurveParams.R = getVal('p_R', savedCurveParams.R);
+  if (document.getElementById('p_CL')) savedCurveParams.CL = getVal('p_CL', savedCurveParams.CL);
+  if (document.getElementById('p_TCL')) savedCurveParams.TCL = getVal('p_TCL', savedCurveParams.TCL);
+  if (document.getElementById('p_R1')) savedCurveParams.R1 = getVal('p_R1', savedCurveParams.R1);
+  if (document.getElementById('p_R2')) savedCurveParams.R2 = getVal('p_R2', savedCurveParams.R2);
+}
+
+function getAlignmentParams() {
+  const type = document.querySelector('input[name="curveType"]:checked').value;
+  const p = { type };
+  if (type === 'circ') {
+    p.typeName = '単曲線';
+    p.R = getVal('p_R', savedCurveParams.R);
+    p.CL = getVal('p_CL', savedCurveParams.CL);
+  } else if (type === 'simple') {
+    p.typeName = '単純緩和曲線';
+    p.R = getVal('p_R', savedCurveParams.R);
+    p.TCL = getVal('p_TCL', savedCurveParams.TCL);
+  } else if (type === 'full') {
+    p.typeName = '全緩和曲線';
+    p.R = getVal('p_R', savedCurveParams.R);
+    p.TCL = getVal('p_TCL', savedCurveParams.TCL);
+  } else if (type === 'inter') {
+    p.typeName = '中間緩和曲線';
+    p.R1 = getVal('p_R1', savedCurveParams.R1);
+    p.R2 = getVal('p_R2', savedCurveParams.R2);
+    p.TCL = getVal('p_TCL', savedCurveParams.TCL);
+  }
+  return p;
+}
+
+function calcSecondMultipleOf5(constL) {
+  return Math.ceil(constL / 5) * 5 + 5;
+}
+
+function autoUpdateRanges() {
+  const p = getAlignmentParams();
+  const boundaryL = p.type === 'circ' ? (p.CL || 30) : (p.TCL || 30);
+  const chord = getVal('std_chord', 10);
+  
+  const cEndDefault = calcSecondMultipleOf5(boundaryL);
+  const baseEndDefault = cEndDefault + chord / 2;
+
+  const baseEnd = document.getElementById('base_endL');
+  const stdEnd = document.getElementById('std_end');
+  const matEnd = document.getElementById('mat_end');
+
+  if (baseEnd) baseEnd.value = baseEndDefault;
+  if (stdEnd) stdEnd.value = cEndDefault;
+  if (matEnd) matEnd.value = cEndDefault;
+}
+
+function getThetaAndZone(L, p) {
+  if (p.type === 'circ') {
+    if (L < 0) return { theta: 0, zone: '直線' };
+    if (L <= p.CL) return { theta: L / p.R, zone: '単曲線' };
+    return { theta: p.CL / p.R, zone: '直線(出口)' };
+  }
+  if (p.type === 'simple') {
+    if (L < 0) return { theta: 0, zone: '直線' };
+    if (L <= p.TCL) return { theta: (L * L) / (2 * p.TCL * p.R), zone: '緩和曲線' };
+    return { theta: (p.TCL / (2 * p.R)) + (L - p.TCL) / p.R, zone: '単曲線' };
+  }
+  if (p.type === 'full') {
+    const half = p.TCL / 2;
+    if (L < 0) return { theta: 0, zone: '直線' };
+    if (L <= half) return { theta: (L * L) / (p.R * p.TCL), zone: '緩和区間1' };
+    if (L <= p.TCL) return { theta: (1 / (p.R * p.TCL)) * (2 * p.TCL * L - L * L - (p.TCL * p.TCL) / 2), zone: '緩和区間2' };
+    return { theta: p.TCL / (2 * p.R), zone: '直線(出口)' };
+  }
+  if (p.type === 'inter') {
+    if (L < 0) return { theta: L / p.R1, zone: '単曲線R1' };
+    if (L <= p.TCL) return { theta: (L / p.R1) + (L * L / (2 * p.TCL)) * (1 / p.R2 - 1 / p.R1), zone: '中間緩和' };
+    const thetaTCL = (p.TCL / 2) * (1 / p.R1 + 1 / p.R2);
+    return { theta: thetaTCL + (L - p.TCL) / p.R2, zone: '単曲線R2' };
+  }
+  return { theta: 0, zone: '不明' };
+}
+
+function getCoordinates(L, p) {
+  if (p.type === 'circ') {
+    if (L < 0) return { x: L, y: 0 };
+    if (L <= p.CL) return { x: p.R * Math.sin(L / p.R), y: p.R * (1 - Math.cos(L / p.R)) };
+    const xCL = p.R * Math.sin(p.CL / p.R);
+    const yCL = p.R * (1 - Math.cos(p.CL / p.R));
+    const th = p.CL / p.R;
+    return { x: xCL + (L - p.CL) * Math.cos(th), y: yCL + (L - p.CL) * Math.sin(th) };
+  }
+  if (p.type === 'simple') {
+    if (L < 0) return { x: L, y: 0 };
+    if (L <= p.TCL) {
+      const x = simpsonIntegrate(s => Math.cos((s * s) / (2 * p.TCL * p.R)), 0, L);
+      const y = simpsonIntegrate(s => Math.sin((s * s) / (2 * p.TCL * p.R)), 0, L);
+      return { x, y };
+    }
+    const xT = simpsonIntegrate(s => Math.cos((s * s) / (2 * p.TCL * p.R)), 0, p.TCL);
+    const yT = simpsonIntegrate(s => Math.sin((s * s) / (2 * p.TCL * p.R)), 0, p.TCL);
+    const thT = p.TCL / (2 * p.R);
+    const dL = L - p.TCL;
+    const xPrime = p.R * Math.sin(dL / p.R);
+    const yPrime = p.R * (1 - Math.cos(dL / p.R));
+    return {
+      x: xT + xPrime * Math.cos(thT) - yPrime * Math.sin(thT),
+      y: yT + xPrime * Math.sin(thT) + yPrime * Math.cos(thT)
+    };
+  }
+  if (p.type === 'full') {
+    const half = p.TCL / 2;
+    if (L < 0) return { x: L, y: 0 };
+    if (L <= half) {
+      const x = simpsonIntegrate(s => Math.cos((s * s) / (p.R * p.TCL)), 0, L);
+      const y = simpsonIntegrate(s => Math.sin((s * s) / (p.R * p.TCL)), 0, L);
+      return { x, y };
+    }
+    const xHalf = simpsonIntegrate(s => Math.cos((s * s) / (p.R * p.TCL)), 0, half);
+    const yHalf = simpsonIntegrate(s => Math.sin((s * s) / (p.R * p.TCL)), 0, half);
+    const th3 = s => (1 / (p.R * p.TCL)) * (2 * p.TCL * s - s * s - (p.TCL * p.TCL) / 2);
+    if (L <= p.TCL) {
+      const x2 = simpsonIntegrate(s => Math.cos(th3(s)), half, L);
+      const y2 = simpsonIntegrate(s => Math.sin(th3(s)), half, L);
+      return { x: xHalf + x2, y: yHalf + y2 };
+    }
+    const xT = xHalf + simpsonIntegrate(s => Math.cos(th3(s)), half, p.TCL);
+    const yT = yHalf + simpsonIntegrate(s => Math.sin(th3(s)), half, p.TCL);
+    const thT = p.TCL / (2 * p.R);
+    const dL = L - p.TCL;
+    return { x: xT + dL * Math.cos(thT), y: yT + dL * Math.sin(thT) };
+  }
+  if (p.type === 'inter') {
+    if (L < 0) return { x: p.R1 * Math.sin(L / p.R1), y: p.R1 * (1 - Math.cos(L / p.R1)) };
+    const thInter = s => (s / p.R1) + (s * s / (2 * p.TCL)) * (1 / p.R2 - 1 / p.R1);
+    if (L <= p.TCL) {
+      const x = simpsonIntegrate(s => Math.cos(thInter(s)), 0, L);
+      const y = simpsonIntegrate(s => Math.sin(thInter(s)), 0, L);
+      return { x, y };
+    }
+    const xT = simpsonIntegrate(s => Math.cos(thInter(s)), 0, p.TCL);
+    const yT = simpsonIntegrate(s => Math.sin(thInter(s)), 0, p.TCL);
+    const thT = (p.TCL / 2) * (1 / p.R1 + 1 / p.R2);
+    const dL = L - p.TCL;
+    const xPrime = p.R2 * Math.sin(dL / p.R2);
+    const yPrime = p.R2 * (1 - Math.cos(dL / p.R2));
+    return {
+      x: xT + xPrime * Math.cos(thT) - yPrime * Math.sin(thT),
+      y: yT + xPrime * Math.sin(thT) + yPrime * Math.cos(thT)
+    };
+  }
+  return { x: 0, y: 0 };
+}
+
+function calcTrueVersine(L_target, L_start, L_end, p) {
+  if (L_target < L_start || L_target > L_end) return null;
+  const P = getCoordinates(L_target, p);
+  const S = getCoordinates(L_start, p);
+  const E = getCoordinates(L_end, p);
+  const { theta } = getThetaAndZone(L_target, p);
+
+  const dx = E.x - S.x;
+  if (Math.abs(dx) < 1e-9) return null;
+  const A = (E.y - S.y) / dx;
+  const B = S.y - A * S.x;
+
+  const yQ = A * P.x + B;
+  const deltaY = yQ - P.y;
+
+  const denom = Math.cos(theta) + A * Math.sin(theta);
+  if (Math.abs(denom) < 1e-9) return null;
+
+  const d = deltaY / denom;
+  return d * 1000;
+}
+
+function createBannerHtml(p, extraRows) {
+  let paramRows = '';
+  if (p.type === 'circ') {
+    paramRows = `
+      <div class="cond-label">・設計諸元：</div>
+      <div class="cond-val">
+        曲線半径 R = ${p.R} m<br>
+        曲線長 CL = ${p.CL} m
+      </div>
+    `;
+  } else if (p.type === 'simple' || p.type === 'full') {
+    paramRows = `
+      <div class="cond-label">・設計諸元：</div>
+      <div class="cond-val">
+        曲線半径 R = ${p.R} m<br>
+        緩和曲線長 TCL = ${p.TCL} m
+      </div>
+    `;
+  } else if (p.type === 'inter') {
+    paramRows = `
+      <div class="cond-label">・設計諸元：</div>
+      <div class="cond-val">
+        始点側半径 R1 = ${p.R1} m<br>
+        終点側半径 R2 = ${p.R2} m<br>
+        緩和曲線長 TCL = ${p.TCL} m
+      </div>
+    `;
+  }
+
+  return `
+    <div class="cond-title">📌 計算条件</div>
+    <div class="cond-list">
+      <div class="cond-label">・曲線種類：</div><div class="cond-val">${p.typeName}</div>
+      ${paramRows}
+      ${extraRows}
+    </div>
+  `;
+}
+
+function getConditionText(p, extraLines) {
+  let lines = [];
+  lines.push('【計算条件】');
+  lines.push(`曲線種類: ${p.typeName}`);
+  if (p.type === 'circ') {
+    lines.push(`設計諸元: 曲線半径 R = ${p.R} m, 曲線長 CL = ${p.CL} m`);
+  } else if (p.type === 'simple' || p.type === 'full') {
+    lines.push(`設計諸元: 曲線半径 R = ${p.R} m, 緩和曲線長 TCL = ${p.TCL} m`);
+  } else if (p.type === 'inter') {
+    lines.push(`設計諸元: 始点側半径 R1 = ${p.R1} m, 終点側半径 R2 = ${p.R2} m, 緩和曲線長 TCL = ${p.TCL} m`);
+  }
+  extraLines.forEach(l => lines.push(l));
+  lines.push('');
+  return lines;
+}
+
+/* =========================================================
+   4. UI制御 & LocalStorage自動保存・復元
+   ========================================================= */
+const STORAGE_KEY = 'curve_alignment_calc_data_v1';
+
+function saveAllToStorage() {
+  saveCurrentInputsToMemory();
+  const data = {
+    curveType: document.querySelector('input[name="curveType"]:checked')?.value || 'simple',
+    savedCurveParams: savedCurveParams,
+    inputs: {
+      std_chord: document.getElementById('std_chord')?.value,
+      std_pitch: document.getElementById('std_pitch')?.value,
+      std_start: document.getElementById('std_start')?.value,
+      std_end: document.getElementById('std_end')?.value,
+      base_pitch: document.getElementById('base_pitch')?.value,
+      base_startL: document.getElementById('base_startL')?.value,
+      base_endL: document.getElementById('base_endL')?.value,
+      mat_chord: document.getElementById('mat_chord')?.value,
+      mat_pitch: document.getElementById('mat_pitch')?.value,
+      mat_start: document.getElementById('mat_start')?.value,
+      mat_end: document.getElementById('mat_end')?.value,
+      spot_L: document.getElementById('spot_L')?.value,
+      spot_chord_c: document.getElementById('spot_chord_c')?.value,
+      spot_chord_len: document.getElementById('spot_chord_len')?.value
+    }
+  };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch (e) {}
+}
+
+function loadAllFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (data.curveType) {
+      const radio = document.querySelector(`input[name="curveType"][value="${data.curveType}"]`);
+      if (radio) radio.checked = true;
+    }
+    if (data.savedCurveParams) {
+      Object.assign(savedCurveParams, data.savedCurveParams);
+    }
+    if (data.inputs) {
+      for (const [id, val] of Object.entries(data.inputs)) {
+        const el = document.getElementById(id);
+        if (el && val !== undefined && val !== null) {
+          el.value = val;
+        }
+      }
+    }
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function navTo(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.add('page-hidden'));
+  const target = document.getElementById(pageId);
+  if (target) {
+    target.classList.remove('page-hidden');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+}
+
+function switchSettingTab(idx) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+  document.querySelectorAll('.tab-pane').forEach((p, i) => p.classList.toggle('active', i === idx));
+}
+
+function updateParamInputs(skipAutoRange = false) {
+  saveCurrentInputsToMemory();
+
+  const type = document.querySelector('input[name="curveType"]:checked').value;
+  const container = document.getElementById('paramContainer');
+  let html = '';
+  if (type === 'circ') {
+    html = `
+      <div class="param-item"><label>曲線半径 R (m)</label><input type="number" id="p_R" value="${savedCurveParams.R}" step="10"></div>
+      <div class="param-item"><label>曲線長 CL (m)</label><input type="number" id="p_CL" value="${savedCurveParams.CL}" step="1"></div>
+    `;
+  } else if (type === 'simple' || type === 'full') {
+    html = `
+      <div class="param-item"><label>曲線半径 R (m)</label><input type="number" id="p_R" value="${savedCurveParams.R}" step="10"></div>
+      <div class="param-item"><label>緩和曲線長 TCL (m)</label><input type="number" id="p_TCL" value="${savedCurveParams.TCL}" step="1"></div>
+    `;
+  } else if (type === 'inter') {
+    html = `
+      <div class="param-item"><label>始点側 半径 R1 (m)</label><input type="number" id="p_R1" value="${savedCurveParams.R1}" step="10"></div>
+      <div class="param-item"><label>終点側 半径 R2 (m)</label><input type="number" id="p_R2" value="${savedCurveParams.R2}" step="10"></div>
+      <div class="param-item"><label>緩和曲線長 TCL (m)</label><input type="number" id="p_TCL" value="${savedCurveParams.TCL}" step="1"></div>
+    `;
+  }
+  container.innerHTML = html;
+
+  container.querySelectorAll('input').forEach(input => {
+    input.addEventListener('input', () => {
+      saveCurrentInputsToMemory();
+      autoUpdateRanges();
+      updateSpotCalculation();
+      saveAllToStorage();
+    });
+  });
+
+  if (!skipAutoRange) {
+    autoUpdateRanges();
+  }
+  updateSpotCalculation();
+  saveAllToStorage();
+}
+
+document.querySelectorAll('input[name="curveType"]').forEach(r => {
+  r.addEventListener('change', () => {
+    updateParamInputs(false);
+  });
+});
+
+document.querySelectorAll('input[type="number"]').forEach(input => {
+  input.addEventListener('input', saveAllToStorage);
+});
+
+/* =========================================================
+   5. 第3層：数式グリッドヘルパー ＆ 全線形完全展開
+   ========================================================= */
+function buildMathGrid(rows) {
+  let h = '<div class="math-align-grid">';
+  rows.forEach(r => {
+    h += `<div class="math-lhs">${r[0]}</div>`;
+    h += `<div class="math-eq">${r[1] !== undefined ? '=' : ''}</div>`;
+    h += `<div class="math-rhs">${r[1] !== undefined ? r[1] : r[0]}</div>`;
+  });
+  h += '</div>';
+  return h;
+}
+
+function updateSpotCalculation() {
+  const p = getAlignmentParams();
+  const L = getVal('spot_L', 0);
+  const { theta, zone } = getThetaAndZone(L, p);
+  const { x, y } = getCoordinates(L, p);
+
+  const thetaDeg = (theta * 180 / Math.PI).toFixed(4);
+  document.getElementById('spot_theta').textContent = `${thetaDeg}° (${theta.toFixed(5)} rad)`;
+  document.getElementById('spot_x').textContent = x.toFixed(3);
+  document.getElementById('spot_y').textContent = y.toFixed(3);
+
+  let thetaRows = [];
+  let xRows = [];
+  let yRows = [];
+
+  if (p.type === 'circ') {
+    if (L < 0) {
+      thetaRows = [[`<span class="math-var">θ</span>`, `<span class="math-num-val">0</span> <span class="math-op">[直線区間: L &lt; 0]</span>`]];
+      xRows = [[`<span class="math-var">X</span>`, `<span class="math-var">L</span>`], [``, `<span class="math-num-val" style="font-weight:bold;">${L.toFixed(3)} m</span>`]];
+      yRows = [[`<span class="math-var">Y</span>`, `<span class="math-num-val" style="font-weight:bold;">0.000 m</span>`]];
+    } else if (L <= p.CL) {
+      thetaRows = [
+        [`<span class="math-var">θ</span>`, `<div class="math-frac"><span class="math-num"><span class="math-var">L</span></span><span class="math-den"><span class="math-var">R</span></span></div>`],
+        [``, `<div class="math-frac"><span class="math-num">${L}</span><span class="math-den">${p.R}</span></div>`],
+        [``, `<span class="math-num-val">${theta.toFixed(5)}</span> <span class="math-op">rad</span> <span class="math-op">(</span><span class="math-num-val">${thetaDeg}°</span><span class="math-op">)</span>`]
+      ];
+      xRows = [
+        [`<span class="math-var">X</span>`, `<span class="math-var">R</span><span class="math-op">・</span><span class="math-op">sin</span>(<span class="math-var">θ</span>)`],
+        [``, `<span class="math-num-val">${p.R}</span><span class="math-op">×</span><span class="math-op">sin</span>(<span class="math-num-val">${theta.toFixed(5)}</span>)`],
+        [``, `<span class="math-num-val" style="font-weight:bold;">${x.toFixed(3)} m</span>`]
+      ];
+      yRows = [
+        [`<span class="math-var">Y</span>`, `<span class="math-var">R</span><span class="math-op">・</span>(1 &minus; <span class="math-op">cos</span>(<span class="math-var">θ</span>))`],
+        [``, `<span class="math-num-val">${p.R}</span><span class="math-op">×</span>(1 &minus; <span class="math-op">cos</span>(<span class="math-num-val">${theta.toFixed(5)}</span>))`],
+        [``, `<span class="math-num-val" style="font-weight:bold;">${y.toFixed(3)} m</span>`]
+      ];
+    } else {
+      thetaRows = [
+        [`<span class="math-var">θ</span>`, `<div class="math-frac"><span class="math-num"><span class="math-var">CL</span></span><span class="math-den"><span class="math-var">R</span></span></div> <span class="math-op">[出口直線: 一定]</span>`],
+        [``, `<span class="math-num-val">${theta.toFixed(5)}</span> <span class="math-op">rad</span> <span class="math-op">(</span><span class="math-num-val">${thetaDeg}°</span><span class="math-op">)</span>`]
+      ];
+      xRows = [
+        [`<span class="math-var">X</span>`, `<span class="math-var">X</span><span class="math-sub">CL</span> + (<span class="math-var">L</span> &minus; <span class="math-var">CL</span>)<span class="math-op">cos</span><span class="math-var">θ</span>`],
+        [``, `<span class="math-num-val" style="font-weight:bold;">${x.toFixed(3)} m</span>`]
+      ];
+      yRows = [
+        [`<span class="math-var">Y</span>`, `<span class="math-var">Y</span><span class="math-sub">CL</span> + (<span class="math-var">L</span> &minus; <span class="math-var">CL</span>)<span class="math-op">sin</span><span class="math-var">θ</span>`],
+        [``, `<span class="math-num-val" style="font-weight:bold;">${y.toFixed(3)} m</span>`]
+      ];
+    }
+  } else if (p.type === 'simple') {
+    if (L < 0) {
+      thetaRows = [[`<span class="math-var">θ</span>`, `<span class="math-num-val">0</span> <span class="math-op">[直線区間: L &lt; 0]</span>`]];
+      xRows = [[`<span class="math-var">X</span>`, `<span class="math-var">L</span>`], [``, `<span class="math-num-val" style="font-weight:bold;">${L.toFixed(3)} m</span>`]];
+      yRows = [[`<span class="math-var">Y</span>`, `<span class="math-num-val" style="font-weight:bold;">0.000 m</span>`]];
+    } else if (L <= p.TCL) {
+      thetaRows = [
+        [`<span class="math-var">θ</span>`, `<div class="math-frac"><span class="math-num"><span class="math-var">L</span><span class="math-sup">2</span></span><span class="math-den">2・<span class="math-var">TCL</span>・<span class="math-var">R</span></span></div>`],
+        [``, `<div class="math-frac"><span class="math-num">${L}²</span><span class="math-den">2 × ${p.TCL} × ${p.R}</span></div>`],
+        [``, `<span class="math-num-val">${theta.toFixed(5)}</span> <span class="math-op">rad</span> <span class="math-op">(</span><span class="math-num-val">${thetaDeg}°</span><span class="math-op">)</span>`]
+      ];
+      xRows = [
+        [`<span class="math-var">X</span>`, `<div class="math-int-wrap"><span class="math-int-sym">&int;</span><div class="math-int-bounds"><span>${L}</span><span>0</span></div></div> <span class="math-op">cos</span>(<div class="math-frac"><span class="math-num"><span class="math-var">s</span><span class="math-sup">2</span></span><span class="math-den">2·TCL·R</span></div>)<span class="math-var">ds</span>`],
+        [``, `<span class="math-num-val" style="font-weight:bold;">${x.toFixed(3)} m</span> <span class="math-op" style="font-size:12px; color:#57606a;">[シンプソン積分 N=100]</span>`]
+      ];
+      yRows = [
+        [`<span class="math-var">Y</span>`, `<div class="math-int-wrap"><span class="math-int-sym">&int;</span><div class="math-int-bounds"><span>${L}</span><span>0</span></div></div> <span class="math-op">sin</span>(<div class="math-frac"><span class="math-num"><span class="math-var">s</span><span class="math-sup">2</span></span><span class="math-den">2·TCL·R</span></div>)<span class="math-var">ds</span>`],
+        [``, `<span class="math-num-val" style="font-weight:bold;">${y.toFixed(3)} m</span> <span class="math-op" style="font-size:12px; color:#57606a;">[シンプソン積分 N=100]</span>`]
+      ];
+    } else {
+      const thT = p.TCL / (2 * p.R);
+      thetaRows = [
+        [`<span class="math-var">θ</span>`, `<div class="math-frac"><span class="math-num"><span class="math-var">TCL</span></span><span class="math-den">2<span class="math-var">R</span></span></div> + <div class="math-frac"><span class="math-num"><span class="math-var">L</span> &minus; <span class="math-var">TCL</span></span><span class="math-den"><span class="math-var">R</span></span></div>`],
+        [``, `<span class="math-num-val">${thT.toFixed(5)}</span> + <div class="math-frac"><span class="math-num">${L} &minus; ${p.TCL}</span><span class="math-den">${p.R}</span></div>`],
+        [``, `<span class="math-num-val">${theta.toFixed(5)}</span> <span class="math-op">rad</span> <span class="math-op">(</span><span class="math-num-val">${thetaDeg}°</span><span class="math-op">)</span>`]
+      ];
+      xRows = [
+        [`<span class="math-var">X</span>`, `<span class="math-var">X</span><span class="math-sub">T</span> + <span class="math-var">X'</span><span class="math-op">cos</span><span class="math-var">θ</span><span class="math-sub">T</span> &minus; <span class="math-var">Y'</span><span class="math-op">sin</span><span class="math-var">θ</span><span class="math-sub">T</span>`],
+        [``, `<span class="math-num-val" style="font-weight:bold;">${x.toFixed(3)} m</span>`]
+      ];
+      yRows = [
+        [`<span class="math-var">Y</span>`, `<span class="math-var">Y</span><span class="math-sub">T</span> + <span class="math-var">X'</span><span class="math-op">sin</span><span class="math-var">θ</span><span class="math-sub">T</span> + <span class="math-var">Y'</span><span class="math-op">cos</span><span class="math-var">θ</span><span class="math-sub">T</span>`],
+        [``, `<span class="math-num-val" style="font-weight:bold;">${y.toFixed(3)} m</span>`]
+      ];
+    }
+  } else if (p.type === 'full') {
+    const half = p.TCL / 2;
+    if (L < 0) {
+      thetaRows = [[`<span class="math-var">θ</span>`, `<span class="math-num-val">0</span> <span class="math-op">[直線区間: L &lt; 0]</span>`]];
+      xRows = [[`<span class="math-var">X</span>`, `<span class="math-num-val" style="font-weight:bold;">${L.toFixed(3)} m</span>`]];
+      yRows = [[`<span class="math-var">Y</span>`, `<span class="math-num-val" style="font-weight:bold;">0.000 m</span>`]];
+    } else if (L <= half) {
+      thetaRows = [
+        [`<span class="math-var">θ</span>`, `<div class="math-frac"><span class="math-num"><span class="math-var">L</span><span class="math-sup">2</span></span><span class="math-den"><span class="math-var">R</span>・<span class="math-var">TCL</span></span></div> <span class="math-op">[前半凸緩和: 0 ≤ L ≤ TCL/2]</span>`],
+        [``, `<div class="math-frac"><span class="math-num">${L}²</span><span class="math-den">${p.R} × ${p.TCL}</span></div>`],
+        [``, `<span class="math-num-val">${theta.toFixed(5)}</span> <span class="math-op">rad</span> <span class="math-op">(</span><span class="math-num-val">${thetaDeg}°</span><span class="math-op">)</span>`]
+      ];
+      xRows = [
+        [`<span class="math-var">X</span>`, `<div class="math-int-wrap"><span class="math-int-sym">&int;</span><div class="math-int-bounds"><span>${L}</span><span>0</span></div></div> <span class="math-op">cos</span>(<div class="math-frac"><span class="math-num"><span class="math-var">s</span><span class="math-sup">2</span></span><span class="math-den">R·TCL</span></div>)<span class="math-var">ds</span>`],
+        [``, `<span class="math-num-val" style="font-weight:bold;">${x.toFixed(3)} m</span> <span class="math-op" style="font-size:12px; color:#57606a;">[シンプソン積分 N=100]</span>`]
+      ];
+      yRows = [
+        [`<span class="math-var">Y</span>`, `<div class="math-int-wrap"><span class="math-int-sym">&int;</span><div class="math-int-bounds"><span>${L}</span><span>0</span></div></div> <span class="math-op">sin</span>(<div class="math-frac"><span class="math-num"><span class="math-var">s</span><span class="math-sup">2</span></span><span class="math-den">R·TCL</span></div>)<span class="math-var">ds</span>`],
+        [``, `<span class="math-num-val" style="font-weight:bold;">${y.toFixed(3)} m</span> <span class="math-op" style="font-size:12px; color:#57606a;">[シンプソン積分 N=100]</span>`]
+      ];
+    } else if (L <= p.TCL) {
+      thetaRows = [
+        [`<span class="math-var">θ</span>`, `<div class="math-frac"><span class="math-num">1</span><span class="math-den"><span class="math-var">R</span>・<span class="math-var">TCL</span></span></div> [ 2<span class="math-var">TCL</span>・<span class="math-var">L</span> &minus; <span class="math-var">L</span><span class="math-sup">2</span> &minus; <div class="math-frac"><span class="math-num"><span class="math-var">TCL</span><span class="math-sup">2</span></span><span class="math-den">2</span></div> ] <span class="math-op">[後半凹緩和]</span>`],
+        [``, `<span class="math-num-val">${theta.toFixed(5)}</span> <span class="math-op">rad</span> <span class="math-op">(</span><span class="math-num-val">${thetaDeg}°</span><span class="math-op">)</span>`]
+      ];
+      xRows = [
+        [`<span class="math-var">X</span>`, `<span class="math-var">X</span><span class="math-sub">half</span> + <div class="math-int-wrap"><span class="math-int-sym">&int;</span><div class="math-int-bounds"><span>${L}</span><span>${half}</span></div></div> <span class="math-op">cos</span>(<span class="math-var">θ</span>(<span class="math-var">s</span>))<span class="math-var">ds</span>`],
+        [``, `<span class="math-num-val" style="font-weight:bold;">${x.toFixed(3)} m</span> <span class="math-op" style="font-size:12px; color:#57606a;">[シンプソン積分 N=100]</span>`]
+      ];
+      yRows = [
+        [`<span class="math-var">Y</span>`, `<span class="math-var">Y</span><span class="math-sub">half</span> + <div class="math-int-wrap"><span class="math-int-sym">&int;</span><div class="math-int-bounds"><span>${L}</span><span>${half}</span></div></div> <span class="math-op">sin</span>(<span class="math-var">θ</span>(<span class="math-var">s</span>))<span class="math-var">ds</span>`],
+        [``, `<span class="math-num-val" style="font-weight:bold;">${y.toFixed(3)} m</span> <span class="math-op" style="font-size:12px; color:#57606a;">[シンプソン積分 N=100]</span>`]
+      ];
+    } else {
+      const thT = p.TCL / (2 * p.R);
+      thetaRows = [
+        [`<span class="math-var">θ</span>`, `<div class="math-frac"><span class="math-num"><span class="math-var">TCL</span></span><span class="math-den">2<span class="math-var">R</span></span></div> <span class="math-op">[出口直線: 一定]</span>`],
+        [``, `<span class="math-num-val">${thT.toFixed(5)}</span> <span class="math-op">rad</span> <span class="math-op">(</span><span class="math-num-val">${thetaDeg}°</span><span class="math-op">)</span>`]
+      ];
+      xRows = [
+        [`<span class="math-var">X</span>`, `<span class="math-var">X</span><span class="math-sub">T</span> + (<span class="math-var">L</span> &minus; <span class="math-var">TCL</span>)<span class="math-op">cos</span><span class="math-var">θ</span><span class="math-sub">T</span>`],
+        [``, `<span class="math-num-val" style="font-weight:bold;">${x.toFixed(3)} m</span>`]
+      ];
+      yRows = [
+        [`<span class="math-var">Y</span>`, `<span class="math-var">Y</span><span class="math-sub">T</span> + (<span class="math-var">L</span> &minus; <span class="math-var">TCL</span>)<span class="math-op">sin</span><span class="math-var">θ</span><span class="math-sub">T</span>`],
+        [``, `<span class="math-num-val" style="font-weight:bold;">${y.toFixed(3)} m</span>`]
+      ];
+    }
+  } else if (p.type === 'inter') {
+    if (L < 0) {
+      thetaRows = [
+        [`<span class="math-var">θ</span>`, `<div class="math-frac"><span class="math-num"><span class="math-var">L</span></span><span class="math-den"><span class="math-var">R</span><span class="math-sub">1</span></span></div> <span class="math-op">[単曲線R1区間: L &lt; 0]</span>`],
+        [``, `<div class="math-frac"><span class="math-num">${L}</span><span class="math-den">${p.R1}</span></div>`],
+        [``, `<span class="math-num-val">${theta.toFixed(5)}</span> <span class="math-op">rad</span> <span class="math-op">(</span><span class="math-num-val">${thetaDeg}°</span><span class="math-op">)</span>`]
+      ];
+      xRows = [
+        [`<span class="math-var">X</span>`, `<span class="math-var">R</span><span class="math-sub">1</span><span class="math-op">・</span><span class="math-op">sin</span>(<div class="math-frac"><span class="math-num"><span class="math-var">L</span></span><span class="math-den"><span class="math-var">R</span><span class="math-sub">1</span></span></div>)`],
+        [``, `<span class="math-num-val" style="font-weight:bold;">${x.toFixed(3)} m</span>`]
+      ];
+      yRows = [
+        [`<span class="math-var">Y</span>`, `<span class="math-var">R</span><span class="math-sub">1</span><span class="math-op">・</span>(1 &minus; <span class="math-op">cos</span>(<div class="math-frac"><span class="math-num"><span class="math-var">L</span></span><span class="math-den"><span class="math-var">R</span><span class="math-sub">1</span></span></div>))`],
+        [``, `<span class="math-num-val" style="font-weight:bold;">${y.toFixed(3)} m</span>`]
+      ];
+    } else if (L <= p.TCL) {
+      thetaRows = [
+        [`<span class="math-var">θ</span>`, `<div class="math-frac"><span class="math-num"><span class="math-var">L</span></span><span class="math-den"><span class="math-var">R</span><span class="math-sub">1</span></span></div> + <div class="math-frac"><span class="math-num"><span class="math-var">L</span><span class="math-sup">2</span></span><span class="math-den">2・<span class="math-var">TCL</span></span></div> [ <div class="math-frac"><span class="math-num">1</span><span class="math-den"><span class="math-var">R</span><span class="math-sub">2</span></span></div> &minus; <div class="math-frac"><span class="math-num">1</span><span class="math-den"><span class="math-var">R</span><span class="math-sub">1</span></span></div> ]`],
+        [``, `<div class="math-frac"><span class="math-num">${L}</span><span class="math-den">${p.R1}</span></div> + <div class="math-frac"><span class="math-num">${L}²</span><span class="math-den">2 × ${p.TCL}</span></div> [ <div class="math-frac"><span class="math-num">1</span><span class="math-den">${p.R2}</span></div> &minus; <div class="math-frac"><span class="math-num">1</span><span class="math-den">${p.R1}</span></div> ]`],
+        [``, `<span class="math-num-val">${theta.toFixed(5)}</span> <span class="math-op">rad</span> <span class="math-op">(</span><span class="math-num-val">${thetaDeg}°</span><span class="math-op">)</span>`]
+      ];
+      xRows = [
+        [`<span class="math-var">X</span>`, `<div class="math-int-wrap"><span class="math-int-sym">&int;</span><div class="math-int-bounds"><span>${L}</span><span>0</span></div></div> <span class="math-op">cos</span>(<span class="math-var">θ</span>(<span class="math-var">s</span>))<span class="math-var">ds</span>`],
+        [``, `<span class="math-num-val" style="font-weight:bold;">${x.toFixed(3)} m</span> <span class="math-op" style="font-size:12px; color:#57606a;">[シンプソン積分 N=100]</span>`]
+      ];
+      yRows = [
+        [`<span class="math-var">Y</span>`, `<div class="math-int-wrap"><span class="math-int-sym">&int;</span><div class="math-int-bounds"><span>${L}</span><span>0</span></div></div> <span class="math-op">sin</span>(<span class="math-var">θ</span>(<span class="math-var">s</span>))<span class="math-var">ds</span>`],
+        [``, `<span class="math-num-val" style="font-weight:bold;">${y.toFixed(3)} m</span> <span class="math-op" style="font-size:12px; color:#57606a;">[シンプソン積分 N=100]</span>`]
+      ];
+    } else {
+      const thT = (p.TCL / 2) * (1 / p.R1 + 1 / p.R2);
+      thetaRows = [
+        [`<span class="math-var">θ</span>`, `<span class="math-var">θ</span><span class="math-sub">TCL</span> + <div class="math-frac"><span class="math-num"><span class="math-var">L</span> &minus; <span class="math-var">TCL</span></span><span class="math-den"><span class="math-var">R</span><span class="math-sub">2</span></span></div> <span class="math-op">[単曲線R2区間]</span>`],
+        [``, `<span class="math-num-val">${thT.toFixed(5)}</span> + <div class="math-frac"><span class="math-num">${L} &minus; ${p.TCL}</span><span class="math-den">${p.R2}</span></div>`],
+        [``, `<span class="math-num-val">${theta.toFixed(5)}</span> <span class="math-op">rad</span> <span class="math-op">(</span><span class="math-num-val">${thetaDeg}°</span><span class="math-op">)</span>`]
+      ];
+      xRows = [
+        [`<span class="math-var">X</span>`, `<span class="math-var">X</span><span class="math-sub">T</span> + <span class="math-var">X'</span><span class="math-op">cos</span><span class="math-var">θ</span><span class="math-sub">T</span> &minus; <span class="math-var">Y'</span><span class="math-op">sin</span><span class="math-var">θ</span><span class="math-sub">T</span>`],
+        [``, `<span class="math-num-val" style="font-weight:bold;">${x.toFixed(3)} m</span>`]
+      ];
+      yRows = [
+        [`<span class="math-var">Y</span>`, `<span class="math-var">Y</span><span class="math-sub">T</span> + <span class="math-var">X'</span><span class="math-op">sin</span><span class="math-var">θ</span><span class="math-sub">T</span> + <span class="math-var">Y'</span><span class="math-op">cos</span><span class="math-var">θ</span><span class="math-sub">T</span>`],
+        [``, `<span class="math-num-val" style="font-weight:bold;">${y.toFixed(3)} m</span>`]
+      ];
+    }
+  }
+
+  document.getElementById('detail_coord_body').innerHTML = `
+    <div class="step-block">
+      <span class="step-tag">Step 1</span> 区間判定および接線角 θ の算出（${zone}）
+      ${buildMathGrid(thetaRows)}
+    </div>
+    <div class="step-block">
+      <span class="step-tag">Step 2</span> 平面直角座標 (X, Y) の導出
+      ${buildMathGrid(xRows)}
+      ${buildMathGrid(yRows)}
+    </div>
+  `;
+
+  // 3. 弦設定と通り値の更新
+  const cCenter = getVal('spot_chord_c', 0);
+  const cLen = getVal('spot_chord_len', 10);
+  const cStart = cCenter - cLen / 2;
+  const cEnd = cCenter + cLen / 2;
+  document.getElementById('spot_chord_range').textContent = `${cStart.toFixed(1)}m 〜 ${cEnd.toFixed(1)}m`;
+
+  const spotVEl = document.getElementById('spot_v');
+  const spotVLabelEl = document.getElementById('spot_v_label');
+  const lDisp = (L % 1 === 0) ? L.toFixed(0) : L.toFixed(1);
+  if (spotVLabelEl) spotVLabelEl.textContent = `任意地点（${lDisp}m）における通り値`;
+
+  // 4. 通り値の計算根拠（等号縦揃え数式）
+  const versineBody = document.getElementById('detail_versine_body');
+  if (L < cStart || L > cEnd) {
+    spotVEl.textContent = '弦の張架範囲外';
+    spotVEl.style.color = 'var(--text-sub)';
+    versineBody.innerHTML = `
+      <div class="step-block" style="border-left-color:var(--text-sub);">
+        <span class="step-tag" style="background:#e2e8f0; color:var(--text-sub);">範囲外</span>
+        計算地点 L = ${L.toFixed(3)}m は、設定された弦の張架範囲 [ ${cStart.toFixed(2)}m 〜 ${cEnd.toFixed(2)}m ] の外側にあるため通り値は定義されません。
+      </div>
+    `;
+  } else {
+    const P = { x, y };
+    const S = getCoordinates(cStart, p);
+    const E = getCoordinates(cEnd, p);
+
+    const dx = E.x - S.x;
+    let A = 0, B = 0, yQ = 0, deltaY = 0, denom = 0, d = 0, v = 0;
+
+    if (Math.abs(dx) > 1e-9) {
+      A = (E.y - S.y) / dx;
+      B = S.y - A * S.x;
+      yQ = A * P.x + B;
+      deltaY = yQ - P.y;
+      denom = Math.cos(theta) + A * Math.sin(theta);
+      if (Math.abs(denom) > 1e-9) {
+        d = deltaY / denom;
+        v = d * 1000;
+      }
+    }
+
+    spotVEl.textContent = `${v.toFixed(2)} mm`;
+    spotVEl.style.color = 'var(--danger)';
+
+    const s1Rows = [
+      [`<span class="math-var">S</span><span class="math-sub">(Xs, Ys)</span>`, `<span class="math-op">(</span><span class="math-num-val">${S.x.toFixed(3)}</span><span class="math-op">,</span> <span class="math-num-val">${S.y.toFixed(3)}</span><span class="math-op">)</span> <span class="math-op">[始端 L = ${cStart.toFixed(2)}m]</span>`],
+      [`<span class="math-var">E</span><span class="math-sub">(Xe, Ye)</span>`, `<span class="math-op">(</span><span class="math-num-val">${E.x.toFixed(3)}</span><span class="math-op">,</span> <span class="math-num-val">${E.y.toFixed(3)}</span><span class="math-op">)</span> <span class="math-op">[終端 L = ${cEnd.toFixed(2)}m]</span>`]
+    ];
+
+    const s2Rows = [
+      [`<span class="math-var">A</span>`, `<div class="math-frac"><span class="math-num"><span class="math-var">Y</span><span class="math-sub">e</span> &minus; <span class="math-var">Y</span><span class="math-sub">s</span></span><span class="math-den"><span class="math-var">X</span><span class="math-sub">e</span> &minus; <span class="math-var">X</span><span class="math-sub">s</span></span></div>`],
+      [``, `<div class="math-frac"><span class="math-num">${E.y.toFixed(3)} &minus; ${S.y.toFixed(3)}</span><span class="math-den">${E.x.toFixed(3)} &minus; ${S.x.toFixed(3)}</span></div>`],
+      [``, `<span class="math-num-val">${A.toFixed(6)}</span>`],
+      [`<span class="math-var">B</span>`, `<span class="math-var">Y</span><span class="math-sub">s</span> &minus; <span class="math-var">A</span>・<span class="math-var">X</span><span class="math-sub">s</span>`],
+      [``, `<span class="math-num-val">${S.y.toFixed(3)}</span> &minus; (<span class="math-num-val">${A.toFixed(6)}</span>) × <span class="math-num-val">${S.x.toFixed(3)}</span>`],
+      [``, `<span class="math-num-val">${B.toFixed(6)}</span>`]
+    ];
+
+    const s3Rows = [
+      [`<span class="math-op">&Delta;</span><span class="math-var">y</span>`, `<span class="math-op">(</span><span class="math-var">A</span>・<span class="math-var">X</span><span class="math-sub">p</span> <span class="math-op">+</span> <span class="math-var">B</span><span class="math-op">)</span> &minus; <span class="math-var">Y</span><span class="math-sub">p</span>`],
+      [``, `<span class="math-op">(</span><span class="math-num-val">${A.toFixed(6)}</span> × <span class="math-num-val">${P.x.toFixed(3)}</span> <span class="math-op">+</span> <span class="math-num-val">${B.toFixed(6)}</span><span class="math-op">)</span> &minus; <span class="math-num-val">${P.y.toFixed(3)}</span>`],
+      [``, `<span class="math-num-val">${deltaY.toFixed(5)} m</span>`],
+      [`<span class="math-var">d</span>`, `<div class="math-frac"><span class="math-num">&Delta;y</span><span class="math-den"><span class="math-op">cos</span>(θ) + A・<span class="math-op">sin</span>(θ)</span></div>`],
+      [``, `<div class="math-frac"><span class="math-num">${deltaY.toFixed(5)}</span><span class="math-den">cos(${theta.toFixed(5)}) + (${A.toFixed(6)})×sin(${theta.toFixed(5)})</span></div>`],
+      [``, `<span class="math-num-val">${d.toFixed(6)} m</span>`]
+    ];
+
+    const s4Rows = [
+      [`<span class="math-var">v</span>`, `<span class="math-var">d</span> × <span class="math-num-val">1000</span>`],
+      [``, `<span class="math-num-val">${d.toFixed(6)}</span> × <span class="math-num-val">1000</span>`],
+      [``, `<span class="math-num-val" style="font-size:16px; font-weight:900; color:var(--danger);">${v.toFixed(2)} mm</span>`]
+    ];
+
+    versineBody.innerHTML = `
+      <div class="step-block">
+        <span class="step-tag">Step 1</span> 弦の始端・終端（押さえ位置）の座標
+        ${buildMathGrid(s1Rows)}
+      </div>
+
+      <div class="step-block">
+        <span class="step-tag">Step 2</span> 弦直線の式 y = Ax + B の導出
+        ${buildMathGrid(s2Rows)}
+        <div style="font-family:'Cambria Math',serif; font-size:14px; background:#eef5fc; border:1px solid #b8daff; border-radius:6px; padding:6px 10px; margin-top:6px;">
+          <span style="font-weight:900; color:var(--theme-main); margin-right:6px;">直線方程式:</span>
+          <span class="math-var">y</span> <span class="math-op">=</span> <span class="math-num-val">${A.toFixed(6)}</span>・<span class="math-var">x</span> <span class="math-op">${B >= 0 ? '+' : '&minus;'}</span> <span class="math-num-val">${Math.abs(B).toFixed(6)}</span>
+        </div>
+      </div>
+
+      <div class="step-block">
+        <span class="step-tag">Step 3</span> 測定点 P(${P.x.toFixed(3)}, ${P.y.toFixed(3)}) からレール法線方向への幾何交点計算
+        ${buildMathGrid(s3Rows)}
+      </div>
+
+      <div class="step-block" style="border-left-color:var(--danger); background:#fffafb;">
+        <span class="step-tag" style="background:var(--danger-light); color:var(--danger);">Step 4</span> 通り値（ミリメートル換算）
+        ${buildMathGrid(s4Rows)}
+      </div>
+    `;
+  }
+}
+
+['spot_L', 'spot_chord_c', 'spot_chord_len'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => {
+    updateSpotCalculation();
+    saveAllToStorage();
+  });
+});
+
+/* =========================================================
+   6. 結果ページ動的生成ロジック & データ保持
+   ========================================================= */
+let currentStdData = null;
+let currentBaseData = null;
+let currentMatData = null;
+let currentStdViewMode = 'inspect';
+
+function renderStdTable() {
+  if (!currentStdData) return;
+  const { quarterStr, rowsData } = currentStdData;
+  const thead = document.getElementById('stdTableHead');
+  const tbody = document.getElementById('stdTableBody');
+
+  if (currentStdViewMode === 'inspect') {
+    thead.innerHTML = `
+      <tr>
+        <th style="width:35%;">地点 L (m)</th>
+        <th style="width:65%;">通り値 (mm)</th>
+      </tr>
+    `;
+    tbody.innerHTML = '';
+
+    const map = new Map();
+    const getKey = (val) => Math.round(val * 100) / 100;
+
+    rowsData.forEach(r => {
+      const cKey = getKey(r.cL);
+      if (!map.has(cKey)) map.set(cKey, {});
+      map.get(cKey).centerVal = r.vCenter !== null ? r.vCenter.toFixed(2) : '-';
+
+      const q1Key = getKey(r.cL - r.qDist);
+      if (!map.has(q1Key)) map.set(q1Key, {});
+      map.get(q1Key).nextQuarterVal = r.vQ1 !== null ? r.vQ1.toFixed(2) : '-';
+
+      const q2Key = getKey(r.cL + r.qDist);
+      if (!map.has(q2Key)) map.set(q2Key, {});
+      map.get(q2Key).prevQuarterVal = r.vQ2 !== null ? r.vQ2.toFixed(2) : '-';
+    });
+
+    const sortedKeys = Array.from(map.keys()).sort((a, b) => a - b);
+
+    sortedKeys.forEach(k => {
+      const item = map.get(k);
+      let valStr = '';
+      let isCenter = false;
+
+      if (item.centerVal !== undefined) {
+        valStr = item.centerVal;
+        isCenter = true;
+      } else {
+        const prevV = item.prevQuarterVal;
+        const nextV = item.nextQuarterVal;
+
+        if (prevV !== undefined && nextV !== undefined) {
+          valStr = `${prevV} / ${nextV}`;
+        } else if (prevV !== undefined) {
+          valStr = `${prevV} / -`;
+        } else if (nextV !== undefined) {
+          valStr = `- / ${nextV}`;
+        } else {
+          valStr = '-';
+        }
+      }
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="center mono" style="${isCenter ? 'font-weight:900; background:#fffde7;' : ''}">${k.toFixed(2)}</td>
+        <td class="mono" style="${isCenter ? 'font-weight:900; color:var(--danger);' : ''}">${valStr}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+  } else {
+    thead.innerHTML = `
+      <tr>
+        <th>弦中心 L (m)</th>
+        <th>糸張り範囲 (m)</th>
+        <th>中心-${quarterStr}m (mm)</th>
+        <th style="color:var(--danger);">中心 (mm)</th>
+        <th>中心+${quarterStr}m (mm)</th>
+      </tr>
+    `;
+    tbody.innerHTML = '';
+
+    rowsData.forEach(r => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="center mono" style="font-weight:bold;">${r.cL.toFixed(2)}</td>
+        <td class="center mono">${r.cStart.toFixed(1)} 〜 ${r.cEnd.toFixed(1)}</td>
+        <td class="mono">${r.vQ1 !== null ? r.vQ1.toFixed(2) : '-'}</td>
+        <td class="mono" style="font-weight:900; color:var(--danger);">${r.vCenter !== null ? r.vCenter.toFixed(2) : '-'}</td>
+        <td class="mono">${r.vQ2 !== null ? r.vQ2.toFixed(2) : '-'}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+}
+
+function switchStdView(mode) {
+  currentStdViewMode = mode;
+  document.getElementById('btnViewInspect').classList.toggle('active', mode === 'inspect');
+  document.getElementById('btnViewChord').classList.toggle('active', mode === 'chord');
+  renderStdTable();
+}
+
+function generateStdTablePage() {
+  const p = getAlignmentParams();
+  const chord = getVal('std_chord', 10);
+  const pitch = getVal('std_pitch', 5);
+  const startCenterL = getVal('std_start', -5);
+  const endCenterL = getVal('std_end', 35);
+
+  const quarterDist = chord / 4;
+  const quarterStr = (quarterDist % 1 === 0) ? quarterDist.toFixed(0) : quarterDist.toFixed(1);
+
+  const rowsData = [];
+  for (let cL = startCenterL; cL <= endCenterL + 1e-6; cL += pitch) {
+    const curCL = Math.round(cL * 100) / 100;
+    const cStart = curCL - chord / 2;
+    const cEnd = curCL + chord / 2;
+
+    const vQuarter1 = calcTrueVersine(curCL - quarterDist, cStart, cEnd, p);
+    const vCenter = calcTrueVersine(curCL, cStart, cEnd, p);
+    const vQuarter2 = calcTrueVersine(curCL + quarterDist, cStart, cEnd, p);
+
+    rowsData.push({
+      cL: curCL,
+      cStart,
+      cEnd,
+      vQ1: vQuarter1,
+      vCenter,
+      vQ2: vQuarter2,
+      qDist: quarterDist
+    });
+  }
+
+  const extra = `
+    <div class="cond-label">・検測条件：</div>
+    <div class="cond-val">
+      弦長 C = ${chord} m<br>
+      移動ピッチ = ${pitch} m
+    </div>
+    <div class="cond-label">・中心移動範囲：</div><div class="cond-val">弦中心 L = ${startCenterL} m 〜 ${endCenterL} m</div>
+  `;
+  document.getElementById('std_condBanner').innerHTML = createBannerHtml(p, extra);
+
+  currentStdData = {
+    p, chord, pitch, startCenterL, endCenterL, quarterStr, quarterDist, rowsData
+  };
+
+  switchStdView('inspect');
+  navTo('page-std');
+}
+
+function generateBaseTablePage() {
+  const p = getAlignmentParams();
+  const pitch = getVal('base_pitch', 1);
+  const startL = getVal('base_startL', -10);
+  const endL = getVal('base_endL', 40);
+
+  const tbody = document.getElementById('baseTableBody');
+  tbody.innerHTML = '';
+  const rowsData = [];
+
+  for (let L = startL; L <= endL + 1e-6; L += pitch) {
+    const curL = Math.round(L * 1000) / 1000;
+    const { theta, zone } = getThetaAndZone(curL, p);
+    const { x, y } = getCoordinates(curL, p);
+
+    rowsData.push({ L: curL, zone, thetaDeg: (theta * 180 / Math.PI), thetaRad: theta, x, y });
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="center mono" style="${curL === 0 ? 'font-weight:900; background:#fffde7;' : ''}">${curL.toFixed(2)}</td>
+      <td class="center" style="${curL === 0 ? 'color:var(--danger); font-weight:bold;' : ''}">${zone}</td>
+      <td class="mono">${(theta * 180 / Math.PI).toFixed(4)}°</td>
+      <td class="mono">${theta.toFixed(5)}</td>
+      <td class="mono">${x.toFixed(3)}</td>
+      <td class="mono">${y.toFixed(3)}</td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  const extra = `
+    <div class="cond-label">・計算条件：</div>
+    <div class="cond-val">
+      計算ピッチ = ${pitch} m 刻み<br>
+      計算区間 = L = ${startL} m 〜 ${endL} m
+    </div>
+  `;
+  document.getElementById('base_condBanner').innerHTML = createBannerHtml(p, extra);
+
+  currentBaseData = { p, pitch, startL, endL, rowsData };
+
+  navTo('page-base');
+}
+
+// タブ3: 詳細糸張り表
+let activeMatCell = null;
+
+function clearMatHighlight() {
+  const table = document.getElementById('matTable');
+  if (!table) return;
+  table.querySelectorAll('.highlight-row').forEach(el => el.classList.remove('highlight-row'));
+  table.querySelectorAll('.highlight-col').forEach(el => el.classList.remove('highlight-col'));
+  table.querySelectorAll('.highlight-active').forEach(el => el.classList.remove('highlight-active'));
+}
+
+function generateMatrixTablePage() {
+  clearMatHighlight();
+  activeMatCell = null;
+
+  const p = getAlignmentParams();
+  const chord = getVal('mat_chord', 10);
+  const slidePitch = Math.max(getVal('mat_pitch', 1), 0.01);
+  const cStartL = getVal('mat_start', -5);
+  const cEndL = getVal('mat_end', 35);
+
+  const halfC = chord / 2;
+  const railStart = Math.min(cStartL, cEndL) - halfC;
+  const railEnd = Math.max(cStartL, cEndL) + halfC;
+
+  const centerList = [];
+  for (let cL = cStartL; cL <= cEndL + 1e-6; cL += slidePitch) {
+    centerList.push(Math.round(cL * 1000) / 1000);
+  }
+
+  const roundCoord = (v) => Math.round(v * 1000) / 1000;
+  const lineSet = new Set();
+
+  const intStart = Math.floor(railStart);
+  const intEnd = Math.ceil(railEnd);
+  for (let L = intStart; L <= intEnd; L += 1.0) {
+    if (L >= railStart - 1e-6 && L <= railEnd + 1e-6) {
+      lineSet.add(roundCoord(L));
+    }
+  }
+
+  if (slidePitch < 1.0) {
+    const subGridStart = Math.floor(railStart / slidePitch) * slidePitch;
+    for (let L = subGridStart; L <= railEnd + 1e-6; L += slidePitch) {
+      if (L >= railStart - 1e-6 && L <= railEnd + 1e-6) {
+        lineSet.add(roundCoord(L));
+      }
+    }
+  } else if (slidePitch % 1 !== 0) {
+    const subPitch = (slidePitch % 0.5 === 0) ? 0.5 : 0.1;
+    const subGridStart = Math.floor(railStart / subPitch) * subPitch;
+    for (let L = subGridStart; L <= railEnd + 1e-6; L += subPitch) {
+      if (L >= railStart - 1e-6 && L <= railEnd + 1e-6) {
+        lineSet.add(roundCoord(L));
+      }
+    }
+  }
+
+  centerList.forEach(cL => {
+    lineSet.add(roundCoord(cL - halfC));
+    lineSet.add(roundCoord(cL + halfC));
+  });
+
+  const rowList = Array.from(lineSet).sort((a, b) => a - b);
+
+  const thead = document.getElementById('matTableHead');
+  let headHtml = '<tr><th style="min-width:75px;">地点 L (m)</th>';
+  centerList.forEach(cL => {
+    const cDisp = (cL % 1 === 0) ? cL.toFixed(0) : ((Math.abs(cL * 10 - Math.round(cL * 10)) < 1e-4) ? cL.toFixed(1) : cL.toFixed(2));
+    headHtml += `<th style="min-width:65px;">弦中心<br>${cDisp}m</th>`;
+  });
+  headHtml += '</tr>';
+  thead.innerHTML = headHtml;
+
+  const tbody = document.getElementById('matTableBody');
+  const matrixRows = [];
+  let tbodyHtml = '';
+
+  rowList.forEach(curL => {
+    const isInt = Math.abs(curL - Math.round(curL)) < 1e-4;
+    const lStr = isInt ? curL.toFixed(1) : ((Math.abs(curL * 10 - Math.round(curL * 10)) < 1e-4) ? curL.toFixed(1) : curL.toFixed(2));
+    const cells = [];
+    let rowHtml = `<tr><td class="center mono" style="${isInt ? 'font-weight:900; background:#f0f4f8;' : 'background:#f8f9fa;'}">${lStr}</td>`;
+
+    centerList.forEach(cL => {
+      const s = cL - halfC;
+      const e = cL + halfC;
+      let valStr = '-';
+      if (Math.abs(curL - s) < 1e-4 || Math.abs(curL - e) < 1e-4) {
+        valStr = '●';
+        rowHtml += `<td class="center" style="font-weight:900; color:var(--text-sub);">●</td>`;
+      } else if (curL > s + 1e-4 && curL < e - 1e-4) {
+        const v = calcTrueVersine(curL, s, e, p);
+        valStr = v !== null ? v.toFixed(2) : '-';
+        rowHtml += `<td class="mono">${valStr}</td>`;
+      } else {
+        rowHtml += `<td class="center" style="color:#ddd;">-</td>`;
+      }
+      cells.push(valStr);
+    });
+
+    rowHtml += '</tr>';
+    tbodyHtml += rowHtml;
+    matrixRows.push({ L: lStr, cells });
+  });
+
+  tbody.innerHTML = tbodyHtml;
+
+  const extra = `
+    <div class="cond-label">・糸張り条件：</div>
+    <div class="cond-val">
+      弦長 C = ${chord} m<br>
+      スライドピッチ = ${slidePitch} m
+    </div>
+    <div class="cond-label">・中心移動範囲：</div><div class="cond-val">弦中心 L = ${cStartL} m 〜 ${cEndL} m</div>
+  `;
+  document.getElementById('mat_condBanner').innerHTML = createBannerHtml(p, extra);
+
+  currentMatData = {
+    p, chord, slidePitch, cStartL, cEndL, centerList, matrixRows
+  };
+
+  navTo('page-mat');
+}
+
+document.getElementById('matTable').addEventListener('click', (e) => {
+  const td = e.target.closest('td');
+  const table = document.getElementById('matTable');
+  if (!td || !table.contains(td)) return;
+
+  const tr = td.parentElement;
+  const cellIndex = td.cellIndex;
+
+  const isSame = (activeMatCell === td);
+  clearMatHighlight();
+
+  if (isSame) {
+    activeMatCell = null;
+    return;
+  }
+  activeMatCell = td;
+
+  tr.classList.add('highlight-row');
+
+  const ths = table.querySelectorAll('thead tr th');
+  if (ths[cellIndex]) ths[cellIndex].classList.add('highlight-col');
+
+  const rows = table.querySelectorAll('tbody tr');
+  rows.forEach(r => {
+    if (r.children[cellIndex]) {
+      r.children[cellIndex].classList.add('highlight-col');
+    }
+  });
+
+  td.classList.add('highlight-active');
+});
+
+/* =========================================================
+   7. モーダル制御（計算根拠モーダル ＆ データ出力モーダル）
+   ========================================================= */
+let activeExportTarget = null;
+let selectedStdFormatOption = 2;
+
+const modalTheory = document.getElementById('modalTheory');
+const modalExportMethod = document.getElementById('modalExportMethod');
+const modalStdFormatSection = document.getElementById('modalStdFormatSection');
+const btnModalInspect = document.getElementById('btnModalInspect');
+const btnModalChord = document.getElementById('btnModalChord');
+
+function closeAllModals() {
+  modalTheory.style.display = 'none';
+  modalExportMethod.style.display = 'none';
+}
+window.onclick = (e) => {
+  if (e.target === modalTheory || e.target === modalExportMethod) closeAllModals();
+};
+
+function openTheoryModal() {
+  const p = getAlignmentParams();
+  switchTheoryCurve(p.type);
+  modalTheory.style.display = 'flex';
+}
+
+function switchTheoryCurve(type) {
+  const types = ['circ', 'simple', 'full', 'inter'];
+  types.forEach(t => {
+    const pane = document.getElementById(`theory-pane-${t}`);
+    const btn = document.getElementById(`btnTheory${t.charAt(0).toUpperCase() + t.slice(1)}`);
+    if (pane) pane.style.display = (t === type) ? 'block' : 'none';
+    if (btn) btn.classList.toggle('active', t === type);
+  });
+}
+
+function openDirectOutputModal(target) {
+  activeExportTarget = target;
+  modalStdFormatSection.style.display = 'none';
+  modalExportMethod.style.display = 'flex';
+}
+
+function openStdOutputModal() {
+  activeExportTarget = 'std';
+  modalStdFormatSection.style.display = 'block';
+  setExportStdFormat(currentStdViewMode === 'inspect' ? 2 : 1);
+  modalExportMethod.style.display = 'flex';
+}
+
+function setExportStdFormat(opt) {
+  selectedStdFormatOption = opt;
+  btnModalInspect.classList.toggle('active', opt === 2);
+  btnModalChord.classList.toggle('active', opt === 1);
+}
+
+function buildExportData(delimiter) {
+  const isCsv = delimiter === ',';
+  const sanitize = (val) => {
+    if (val === null || val === undefined) return '';
+    let str = String(val);
+    if (isCsv) {
+      if (str.includes(',') || str.includes('\n') || str.includes('"') || str.includes('/')) {
+        str = `"${str.replace(/"/g, '""')}"`;
+      }
+    }
+    return str;
+  };
+
+  let lines = [];
+
+  if (activeExportTarget === 'std') {
+    const { p, chord, pitch, startCenterL, endCenterL, quarterStr, rowsData } = currentStdData;
+    const condLines = getConditionText(p, [
+      `検測条件: 弦長 C = ${chord} m, 移動ピッチ = ${pitch} m`,
+      `中心移動範囲: 弦中心 L = ${startCenterL} m 〜 ${endCenterL} m`,
+      `出力形式: ${selectedStdFormatOption === 2 ? '検測表 (' + quarterStr + 'm地点順・重複集約)' : '弦別表 (弦中心基準)'}`
+    ]);
+    condLines.forEach(l => lines.push(l));
+
+    if (selectedStdFormatOption === 1) {
+      const headers = ['弦中心 L (m)', '糸張り範囲 (m)', `中心-${quarterStr}m (mm)`, '中心 (mm)', `中心+${quarterStr}m (mm)`];
+      lines.push(headers.map(sanitize).join(delimiter));
+
+      rowsData.forEach(r => {
+        const row = [
+          r.cL.toFixed(2),
+          `${r.cStart.toFixed(1)} 〜 ${r.cEnd.toFixed(1)}`,
+          r.vQ1 !== null ? r.vQ1.toFixed(2) : '-',
+          r.vCenter !== null ? r.vCenter.toFixed(2) : '-',
+          r.vQ2 !== null ? r.vQ2.toFixed(2) : '-'
+        ];
+        lines.push(row.map(sanitize).join(delimiter));
+      });
+    } else {
+      const map = new Map();
+      const getKey = (val) => Math.round(val * 100) / 100;
+
+      rowsData.forEach(r => {
+        const cKey = getKey(r.cL);
+        if (!map.has(cKey)) map.set(cKey, {});
+        map.get(cKey).centerVal = r.vCenter !== null ? r.vCenter.toFixed(2) : '-';
+
+        const q1Key = getKey(r.cL - r.qDist);
+        if (!map.has(q1Key)) map.set(q1Key, {});
+        map.get(q1Key).nextQuarterVal = r.vQ1 !== null ? r.vQ1.toFixed(2) : '-';
+
+        const q2Key = getKey(r.cL + r.qDist);
+        if (!map.has(q2Key)) map.set(q2Key, {});
+        map.get(q2Key).prevQuarterVal = r.vQ2 !== null ? r.vQ2.toFixed(2) : '-';
+      });
+
+      const sortedKeys = Array.from(map.keys()).sort((a, b) => a - b);
+      lines.push(['地点 L (m)', '通り値 (mm)'].map(sanitize).join(delimiter));
+
+      sortedKeys.forEach(k => {
+        const item = map.get(k);
+        let valStr = '';
+
+        if (item.centerVal !== undefined) {
+          valStr = item.centerVal;
+        } else {
+          const prevV = item.prevQuarterVal;
+          const nextV = item.nextQuarterVal;
+
+          if (prevV !== undefined && nextV !== undefined) {
+            valStr = `${prevV} / ${nextV}`;
+          } else if (prevV !== undefined) {
+            valStr = `${prevV} / -`;
+          } else if (nextV !== undefined) {
+            valStr = `- / ${nextV}`;
+          } else {
+            valStr = '-';
+          }
+        }
+        lines.push([k.toFixed(2), valStr].map(sanitize).join(delimiter));
+      });
+    }
+  } else if (activeExportTarget === 'base') {
+    const { p, pitch, startL, endL, rowsData } = currentBaseData;
+    const condLines = getConditionText(p, [
+      `計算条件: 計算ピッチ = ${pitch} m 刻み, 計算区間 = L = ${startL} m 〜 ${endL} m`
+    ]);
+    condLines.forEach(l => lines.push(l));
+
+    const headers = ['距離 L (m)', '区間種別', '接線角 θ (deg)', '接線角 θ (rad)', 'X 座標 (m)', 'Y 座標 (m)'];
+    lines.push(headers.map(sanitize).join(delimiter));
+
+    rowsData.forEach(r => {
+      const row = [r.L.toFixed(2), r.zone, r.thetaDeg.toFixed(4), r.thetaRad.toFixed(5), r.x.toFixed(3), r.y.toFixed(3)];
+      lines.push(row.map(sanitize).join(delimiter));
+    });
+  } else if (activeExportTarget === 'mat') {
+    const { p, chord, slidePitch, cStartL, cEndL, centerList, matrixRows } = currentMatData;
+    const condLines = getConditionText(p, [
+      `糸張り条件: 弦長 C = ${chord} m, スライドピッチ = ${slidePitch} m`,
+      `中心移動範囲: 弦中心 L = ${cStartL} m 〜 ${cEndL} m`,
+      `注記: ●は糸張りの押さえ位置を示す`
+    ]);
+    condLines.forEach(l => lines.push(l));
+
+    const headers = ['地点 L (m)', ...centerList.map(c => `弦中心 ${c}m`)];
+    lines.push(headers.map(sanitize).join(delimiter));
+
+    matrixRows.forEach(r => {
+      const row = [r.L, ...r.cells];
+      lines.push(row.map(sanitize).join(delimiter));
+    });
+  }
+
+  return lines.join('\n');
+}
+
+function executeExport(method) {
+  if (method === 'clipboard') {
+    const tsv = buildExportData('\t');
+    navigator.clipboard.writeText(tsv).then(() => {
+      alert('クリップボードにコピーしました！\nExcelのセルを選択して直接貼り付け（Ctrl+V）できます。');
+      closeAllModals();
+    }).catch(err => {
+      console.error(err);
+      alert('クリップボードへのコピーに失敗しました。');
+    });
+  } else if (method === 'csv') {
+    const csv = buildExportData(',');
+    const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const now = new Date();
+    const timeStr = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
+    const nameMap = { std: '標準検測', base: '基本座標', mat: '詳細糸張り' };
+    a.download = `曲線計算_${nameMap[activeExportTarget] || 'data'}_${timeStr}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    closeAllModals();
+  }
+}
+
+// 起動時：LocalStorageからの復元実行
+const hasStored = loadAllFromStorage();
+updateParamInputs(hasStored);
+</script>
+</body>
+</html>
