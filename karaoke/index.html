@@ -13,6 +13,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23231f2e'/%3E%3Cstop offset='100%25' stop-color='%230d0c11'/%3E%3C/linearGradient%3E%3ClinearGradient id='gd' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f5df8c'/%3E%3Cstop offset='55%25' stop-color='%23d4af37'/%3E%3Cstop offset='100%25' stop-color='%23a6821c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' fill='url(%23bg)'/%3E%3Crect x='9' y='9' width='110' height='110' rx='24' fill='none' stroke='url(%23gd)' stroke-opacity='0.45' stroke-width='2.5'/%3E%3Cg fill='none' stroke='url(%23gd)' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='50' y='26' width='28' height='46' rx='14' fill='url(%23gd)' fill-opacity='0.18'/%3E%3Cpath d='M36 58v6a28 28 0 0 0 56 0v-6'/%3E%3Cline x1='64' y1='92' x2='64' y2='106'/%3E%3Cline x1='48' y1='106' x2='80' y2='106'/%3E%3C/g%3E%3C/svg%3E">
   <title>カラオケリスト</title>
+    <meta name="claude:search" content="カラオケの持ち歌と設定キーを管理するリストアプリの診断版です。曲の登録・検索・タグ絞り込み・CSV保存ができ、iTunes検索の失敗理由を画面に表示します。ダークな配色でスマホ向けに作られています。カラオケ曲リストやレパートリー管理アプリとも呼べます。">
   <style>
     /* ==========================================================================
        1. デザイントークン（カラオケJOYJOY風・漆黒×シャンパンゴールドのリッチ配色）
@@ -1354,6 +1355,41 @@
       color: var(--danger-light);
     }
 
+    .ext-ai-fallback-wrap {
+      margin-top: 9px;
+      display: none;
+    }
+
+    .ext-ai-fallback-wrap.visible {
+      display: block;
+    }
+
+    .ext-ai-fallback-btn {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-gold-strong);
+      background: linear-gradient(135deg, rgba(240, 214, 120, 0.22) 0%, rgba(212, 175, 55, 0.14) 100%);
+      color: var(--primary-light);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .ext-ai-fallback-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .ext-ai-fallback-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
     .ext-results-list {
       margin-top: 10px;
       max-height: 215px;
@@ -3419,6 +3455,14 @@
               <button type="button" id="extSearchBtn" class="ext-search-btn">検索</button>
             </div>
             <div id="extSearchStatus" class="ext-search-status"></div>
+            <div id="extAiFallbackWrap" class="ext-ai-fallback-wrap">
+              <button type="button" id="extAiFallbackBtn" class="ext-ai-fallback-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"></path>
+                </svg>
+                <span id="extAiFallbackBtnText">AI（Gemini）で曲名・ふりがな等を補完提案</span>
+              </button>
+            </div>
             <div id="extResultsList" class="ext-results-list" role="listbox" aria-label="検索候補"></div>
           </div>
         </div>
@@ -4004,6 +4048,9 @@ const PWA_SW_CONTENT = [
         extSearchInput: document.getElementById('extSearchInput'),
         extSearchBtn: document.getElementById('extSearchBtn'),
         extSearchStatus: document.getElementById('extSearchStatus'),
+        extAiFallbackWrap: document.getElementById('extAiFallbackWrap'),
+        extAiFallbackBtn: document.getElementById('extAiFallbackBtn'),
+        extAiFallbackBtnText: document.getElementById('extAiFallbackBtnText'),
         extResultsList: document.getElementById('extResultsList'),
         duplicateWarningBox: document.getElementById('duplicateWarningBox'),
 
@@ -6342,11 +6389,13 @@ const userMsg = {
         const online = navigator.onLine !== false;
         if (!online) {
           els.extSearchBtn.disabled = true;
+          els.extAiFallbackBtn.disabled = true;
           els.extSearchStatus.textContent = 'オフラインのため外部検索できません（下の入力欄から手動登録できます）';
           els.extSearchStatus.className = 'ext-search-status visible is-offline';
           els.extResultsList.classList.remove('visible');
         } else {
           els.extSearchBtn.disabled = state.extSearchLoading;
+          els.extAiFallbackBtn.disabled = state.extSearchLoading;
           if (els.extSearchStatus.classList.contains('is-offline')) {
             els.extSearchStatus.textContent = '';
             els.extSearchStatus.className = 'ext-search-status';
@@ -6441,6 +6490,166 @@ const userMsg = {
         return deduped;
       }
 
+      function renderExtSearchResultsList(items, statusText) {
+        state.extSearchResults = items;
+        if (items.length === 0) {
+          els.extSearchStatus.textContent = '候補が見つかりませんでした。キーワードを変えてお試しください。';
+          els.extSearchStatus.className = 'ext-search-status visible';
+          els.extResultsList.innerHTML = '';
+          els.extResultsList.classList.remove('visible');
+          return;
+        }
+
+        els.extSearchStatus.textContent = statusText;
+        els.extSearchStatus.className = 'ext-search-status visible';
+        els.extResultsList.innerHTML = items
+          .map(
+            (item, idx) => `
+              <button type="button" class="ext-result-item" data-ext-idx="${idx}" role="option">
+                <span class="ext-result-title">${escapeHtml(item.trackName)}</span>
+                <span class="ext-result-artist">${escapeHtml(item.artistName || 'アーティスト不明')}</span>
+              </button>
+            `
+          )
+          .join('');
+        els.extResultsList.classList.add('visible');
+      }
+
+      async function searchSongsViaGemini(term) {
+        const searchSchema = {
+          type: 'OBJECT',
+          properties: {
+            candidates: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  trackName: { type: 'STRING', description: '楽曲の正式タイトル' },
+                  artistName: { type: 'STRING', description: 'アーティスト名（歌手・バンド名）' }
+                },
+                required: ['trackName', 'artistName']
+              },
+              description: '検索キーワードに該当する実在の楽曲候補（最大8件・有名曲優先）'
+            }
+          },
+          required: ['candidates']
+        };
+
+        const res = await callGeminiApi({
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  text: [
+                    '日本のカラオケアプリでの楽曲検索補助です。',
+                    `検索キーワード: ${term}`,
+                    'このキーワードに一致または強く関連する実在の楽曲を、知名度・カラオケ定番度の高い順に最大8件挙げてください。',
+                    '曲名（trackName）とアーティスト名（artistName）を正確に返してください。該当曲が思い当たらない場合は空配列にしてください。'
+                  ].join('\n')
+                }
+              ]
+            }
+          ],
+          systemInstruction:
+            'あなたは日本のカラオケ楽曲データベースに詳しいアシスタントです。指定されたJSONスキーマのみを正確に出力してください。',
+          thinkingLevel: state.aiConfig.assistThinkingLevel,
+          responseMimeType: 'application/json',
+          responseSchema: searchSchema,
+          maxOutputTokens: 2048,
+          timeoutMs: 30000
+        });
+
+        const cleaned = String(res.text ?? '')
+          .replace(/^```(?:json)?\s*/i, '')
+          .replace(/\s*```$/i, '')
+          .trim();
+
+        let parsed = null;
+        try {
+          parsed = JSON.parse(cleaned);
+        } catch (_) {
+          throw new Error('AIの検索候補データの解析に失敗しました。もう一度お試しください');
+        }
+
+        const rawList = Array.isArray(parsed?.candidates) ? parsed.candidates : [];
+        const seen = new Set();
+        const deduped = [];
+
+        for (const item of rawList) {
+          const trackName = String(item?.trackName || '').trim();
+          const artistName = String(item?.artistName || '').trim();
+          if (!trackName) continue;
+
+          const dedupeKey = `${normalizeText(trackName)}||${normalizeText(artistName)}`;
+          if (seen.has(dedupeKey)) continue;
+          seen.add(dedupeKey);
+
+          deduped.push({ trackName, artistName, fromAi: true });
+          if (deduped.length >= 8) break;
+        }
+
+        return deduped;
+      }
+
+      async function handleRunExtAiFallback() {
+        if (state.extSearchLoading) return;
+
+        if (navigator.onLine === false) {
+          updateExtSearchOnlineState();
+          return;
+        }
+
+        if (!state.aiConfig.apiKey) {
+          els.extSearchStatus.textContent =
+            'Gemini APIキーが未設定です。フッターの「設定」タブでAPIキーを保存してからお試しください。';
+          els.extSearchStatus.className = 'ext-search-status visible is-error';
+          return;
+        }
+
+        const term = els.extSearchInput.value.trim() || els.inputTitle.value.trim();
+        if (!term) {
+          els.extSearchStatus.textContent = '曲名やアーティスト名を入力してからボタンを押してください';
+          els.extSearchStatus.className = 'ext-search-status visible';
+          els.extSearchInput.focus();
+          return;
+        }
+
+        const reqSeq = ++state.extSearchReqSeq;
+        state.extSearchLoading = true;
+        els.extSearchBtn.disabled = true;
+        els.extAiFallbackBtn.disabled = true;
+        els.extAiFallbackBtnText.textContent = 'AIが候補を検索中…';
+        els.extSearchStatus.textContent = `Gemini（${state.aiConfig.model}）で曲候補を検索しています…`;
+        els.extSearchStatus.className = 'ext-search-status visible';
+        els.extResultsList.classList.remove('visible');
+
+        try {
+          const items = await searchSongsViaGemini(term);
+          if (reqSeq !== state.extSearchReqSeq) return;
+
+          if (items.length > 0) {
+            els.extAiFallbackWrap.classList.remove('visible');
+          }
+          renderExtSearchResultsList(
+            items,
+            `AIが${items.length}件の候補を提案（タップで曲名・アーティスト反映＋ふりがな・タグ等を自動提案）`
+          );
+        } catch (err) {
+          if (reqSeq !== state.extSearchReqSeq) return;
+          console.error('AI補完検索エラー:', err);
+          els.extSearchStatus.textContent = `AI補完に失敗しました: ${err.message || 'エラーが発生しました'}`;
+          els.extSearchStatus.className = 'ext-search-status visible is-error';
+          els.extResultsList.classList.remove('visible');
+        } finally {
+          if (reqSeq === state.extSearchReqSeq) {
+            state.extSearchLoading = false;
+            els.extAiFallbackBtnText.textContent = 'AI（Gemini）で曲名・ふりがな等を補完提案';
+            updateExtSearchOnlineState();
+          }
+        }
+      }
+
       async function handleRunExtSearch() {
         if (navigator.onLine === false) {
           updateExtSearchOnlineState();
@@ -6451,6 +6660,7 @@ const userMsg = {
         if (!term) {
           els.extSearchStatus.textContent = '曲名やアーティスト名を入力して検索してください';
           els.extSearchStatus.className = 'ext-search-status visible';
+          els.extAiFallbackWrap.classList.remove('visible');
           els.extResultsList.classList.remove('visible');
           els.extSearchInput.focus();
           return;
@@ -6459,6 +6669,8 @@ const userMsg = {
         const reqSeq = ++state.extSearchReqSeq;
         state.extSearchLoading = true;
         els.extSearchBtn.disabled = true;
+        els.extAiFallbackBtn.disabled = true;
+        els.extAiFallbackWrap.classList.remove('visible');
         els.extSearchBtn.textContent = '検索中';
         els.extSearchStatus.textContent = 'iTunesデータベースを検索しています…';
         els.extSearchStatus.className = 'ext-search-status visible';
@@ -6468,34 +6680,17 @@ const userMsg = {
           const items = await searchItunesTracks(term);
           if (reqSeq !== state.extSearchReqSeq) return;
 
-          state.extSearchResults = items;
-          if (items.length === 0) {
-            els.extSearchStatus.textContent = '候補が見つかりませんでした。キーワードを変えてお試しください。';
-            els.extSearchStatus.className = 'ext-search-status visible';
-            els.extResultsList.innerHTML = '';
-            els.extResultsList.classList.remove('visible');
-          } else {
-            els.extSearchStatus.textContent = `${items.length}件の候補（タップで下の曲名・アーティスト名に反映）`;
-            els.extSearchStatus.className = 'ext-search-status visible';
-            els.extResultsList.innerHTML = items
-              .map(
-                (item, idx) => `
-                  <button type="button" class="ext-result-item" data-ext-idx="${idx}" role="option">
-                    <span class="ext-result-title">${escapeHtml(item.trackName)}</span>
-                    <span class="ext-result-artist">${escapeHtml(item.artistName || 'アーティスト不明')}</span>
-                  </button>
-                `
-              )
-              .join('');
-            els.extResultsList.classList.add('visible');
-          }
+          renderExtSearchResultsList(
+            items,
+            `${items.length}件の候補（タップで下の曲名・アーティスト名に反映）`
+          );
         } catch (err) {
           if (reqSeq !== state.extSearchReqSeq) return;
           console.error('外部検索エラー:', err);
           els.extSearchStatus.textContent =
-            '外部検索に接続できませんでした。電波状況を確認するか、下から手動入力してください。' +
-            `【診断: ${err && err.message ? err.message : String(err)} / onLine=${navigator.onLine}】`;
+            '外部検索に接続できませんでした。モバイル回線の場合は機内モードを10秒ほどON→OFFにして再試行するか、下のAI補完・手動入力をお試しください。';
           els.extSearchStatus.className = 'ext-search-status visible is-error';
+          els.extAiFallbackWrap.classList.add('visible');
           els.extResultsList.classList.remove('visible');
         } finally {
           if (reqSeq === state.extSearchReqSeq) {
@@ -7020,6 +7215,8 @@ const userMsg = {
         els.extSearchInput.value = '';
         els.extSearchStatus.textContent = '';
         els.extSearchStatus.className = 'ext-search-status';
+        els.extAiFallbackWrap.classList.remove('visible');
+        els.extAiFallbackBtnText.textContent = 'AI（Gemini）で曲名・ふりがな等を補完提案';
         els.extResultsList.innerHTML = '';
         els.extResultsList.classList.remove('visible');
         els.extSearchBtn.textContent = '検索';
@@ -7562,6 +7759,7 @@ const userMsg = {
         });
 
         els.extSearchBtn.addEventListener('click', handleRunExtSearch);
+        els.extAiFallbackBtn.addEventListener('click', handleRunExtAiFallback);
         els.extSearchInput.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
@@ -7582,10 +7780,18 @@ const userMsg = {
           els.titleErrorMsg.classList.remove('visible');
 
           els.extResultsList.classList.remove('visible');
-          els.extSearchStatus.textContent = `「${selected.trackName}」を入力欄へ反映しました`;
+          els.extAiFallbackWrap.classList.remove('visible');
+          els.extSearchStatus.textContent = selected.fromAi
+            ? `「${selected.trackName}」を反映しました。続けて下のAIアシストでふりがな・タグ等を提案します`
+            : `「${selected.trackName}」を入力欄へ反映しました`;
           els.extSearchStatus.className = 'ext-search-status visible';
           updateDuplicateWarning();
           resetAiAssistPanel();
+
+          if (selected.fromAi && state.aiConfig.apiKey && navigator.onLine !== false) {
+            els.aiAssistPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            handleRunAiAssist();
+          }
         });
 
         // 新規登録・編集モーダルの閉じる操作
