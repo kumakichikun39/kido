@@ -3522,12 +3522,12 @@
           <div class="key-control-box">
             <div class="key-control-top">
               <div class="key-value-display">
-                <span id="keyValueDisplay" class="key-value-num is-tentative">0?</span>
+                <span id="keyValueDisplay" class="key-value-num">0</span>
                 <button type="button" id="keyResetBtn" class="key-reset-btn">原曲(0)</button>
               </div>
               <label class="tentative-toggle">
                 <span class="tentative-toggle-label">仮 (?)</span>
-                <input type="checkbox" id="inputTentative" class="tentative-checkbox" checked>
+                <input type="checkbox" id="inputTentative" class="tentative-checkbox">
                 <span class="switch-track"></span>
               </label>
             </div>
@@ -3724,7 +3724,7 @@
      *   reading: string,     // 読み仮名（任意）
      *   artist: string,      // アーティスト名（任意）
      *   key: number,         // -7 〜 +7（初期値 0）
-     *   isTentative: boolean,// 仮キー(?)フラグ（初期値 true）
+     *   isTentative: boolean,// 仮キー(?)フラグ（初期値 false）
      *   tags: string[],      // タグの配列（CSV時は "|" 区切り）
      *   memo: string,        // 自由メモ（検索対象）
      *   createdAt: string,   // 登録日 YYYY-MM-DD
@@ -3805,7 +3805,7 @@
 const PWA_SW_CONTENT = [
         "/* カラオケリスト Service Worker（ネット優先＋オフラインキャッシュ型） */",
         "const CACHE_PREFIX = 'karaoke-list-cache-';",
-        "const CACHE_NAME = 'karaoke-list-cache-v2';",
+        "const CACHE_NAME = 'karaoke-list-cache-v3';",
         "const CORE_ASSETS = [",
         "  './',",
         "  './index.html',",
@@ -6556,7 +6556,7 @@ const userMsg = {
           thinkingLevel: state.aiConfig.assistThinkingLevel,
           responseMimeType: 'application/json',
           responseSchema: searchSchema,
-          maxOutputTokens: 2048,
+          maxOutputTokens: 4096,
           timeoutMs: 30000
         });
 
@@ -6569,6 +6569,9 @@ const userMsg = {
         try {
           parsed = JSON.parse(cleaned);
         } catch (_) {
+          if (res.finishReason === 'MAX_TOKENS') {
+            throw new Error('検索候補データが文字数上限で途中切れしました。設定タブで登録アシストの思考レベルを low にして再試行してください');
+          }
           throw new Error('AIの検索候補データの解析に失敗しました。もう一度お試しください');
         }
 
@@ -6651,6 +6654,8 @@ const userMsg = {
       }
 
       async function handleRunExtSearch() {
+        if (state.extSearchLoading) return;
+
         if (navigator.onLine === false) {
           updateExtSearchOnlineState();
           return;
@@ -6684,6 +6689,7 @@ const userMsg = {
             items,
             `${items.length}件の候補（タップで下の曲名・アーティスト名に反映）`
           );
+          if (items.length === 0) els.extAiFallbackWrap.classList.add('visible');
         } catch (err) {
           if (reqSeq !== state.extSearchReqSeq) return;
           console.error('外部検索エラー:', err);
@@ -7236,7 +7242,7 @@ const userMsg = {
           els.inputReading.value = '';
           els.inputArtist.value = '';
           els.inputKeySlider.value = '0';
-          els.inputTentative.checked = true;
+          els.inputTentative.checked = false;
           state.selectedModalTags = [];
           els.inputMemo.value = '';
           els.editOnlySection.style.display = 'none';
@@ -7274,6 +7280,7 @@ const userMsg = {
 
       function closeSongModal() {
         state.extSearchReqSeq += 1;
+        state.extSearchLoading = false;
         state.aiAssistReqSeq += 1;
         state.aiAssistLoading = false;
         els.songModalBackdrop.classList.remove('open');
