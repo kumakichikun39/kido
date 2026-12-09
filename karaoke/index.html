@@ -1111,43 +1111,6 @@
       border-radius: var(--radius-sm);
     }
 
-    .roadmap-list {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .roadmap-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 12px;
-      background: var(--bg-subtle);
-      border: 1px solid var(--border-light);
-      border-radius: var(--radius-sm);
-      font-size: 13px;
-      color: var(--text-sub);
-    }
-
-    .roadmap-tag {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: var(--radius-full);
-      background: var(--primary-soft);
-      color: var(--primary-light);
-      border: 1px solid var(--border-gold);
-      flex-shrink: 0;
-    }
-
-    .roadmap-tag.done {
-      background: var(--success-soft);
-      color: var(--success);
-      border-color: var(--success-border);
-    }
 
     /* ==========================================================================
        7. モーダル共通（ボトムシート型 & 中央確認ダイアログ型）
@@ -3309,42 +3272,6 @@
           </details>
         </div>
 
-        <div class="settings-group">
-          <div class="settings-group-header">
-            <h2 class="settings-group-title">実装ロードマップ</h2>
-            <span class="settings-count-pill is-ok">全Phase 完了</span>
-          </div>
-          <ul class="roadmap-list">
-            <li class="roadmap-item">
-              <span>基本操作・キースライダー・ゴミ箱</span>
-              <span class="roadmap-tag done">Phase 1 完了</span>
-            </li>
-            <li class="roadmap-item">
-              <span>検索（メモ含む）・複数タグ絞込・全6種並替</span>
-              <span class="roadmap-tag done">Phase 2 完了</span>
-            </li>
-            <li class="roadmap-item">
-              <span>iTunes外部検索・重複チェック・タグ一括管理</span>
-              <span class="roadmap-tag done">Phase 3 完了</span>
-            </li>
-            <li class="roadmap-item">
-              <span>CSV書き出し／消失ID検知付きインポート</span>
-              <span class="roadmap-tag done">Phase 4 完了</span>
-            </li>
-            <li class="roadmap-item">
-              <span>PWA化（ホーム画面追加・オフライン対応）</span>
-              <span class="roadmap-tag done">Phase 5 完了</span>
-            </li>
-            <li class="roadmap-item">
-              <span>Gemini API基盤・思考レベル設定・登録AIアシスト</span>
-              <span class="roadmap-tag done">Phase 6 完了</span>
-            </li>
-            <li class="roadmap-item">
-              <span>AIチャットタブ（雑談・マイリスト相談）</span>
-              <span class="roadmap-tag done">Phase 7 完了</span>
-            </li>
-          </ul>
-        </div>
       </section>
     </main>
 
