@@ -6413,7 +6413,12 @@ const userMsg = {
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           data = await res.json();
         } catch (fetchErr) {
-          data = await fetchItunesViaJsonp(baseUrl, 8000);
+          const fetchDetail = `fetch=${fetchErr && fetchErr.name ? fetchErr.name : 'Error'}:${fetchErr && fetchErr.message ? fetchErr.message : ''}`;
+          try {
+            data = await fetchItunesViaJsonp(baseUrl, 8000);
+          } catch (jsonpErr) {
+            throw new Error(`${fetchDetail} / jsonp=${jsonpErr && jsonpErr.message ? jsonpErr.message : 'error'}`);
+          }
         }
 
         const rawResults = Array.isArray(data?.results) ? data.results : [];
@@ -6488,7 +6493,8 @@ const userMsg = {
           if (reqSeq !== state.extSearchReqSeq) return;
           console.error('外部検索エラー:', err);
           els.extSearchStatus.textContent =
-            '外部検索に接続できませんでした。電波状況を確認するか、下から手動入力してください。';
+            '外部検索に接続できませんでした。電波状況を確認するか、下から手動入力してください。' +
+            `【診断: ${err && err.message ? err.message : String(err)} / onLine=${navigator.onLine}】`;
           els.extSearchStatus.className = 'ext-search-status visible is-error';
           els.extResultsList.classList.remove('visible');
         } finally {
