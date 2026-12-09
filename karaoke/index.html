@@ -1036,9 +1036,10 @@
 
     .tag-manage-row {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px 10px;
       padding: 10px 12px;
       background: var(--bg-subtle);
       border: 1px solid var(--border-light);
@@ -1046,11 +1047,12 @@
     }
 
     .tag-manage-info {
-      min-width: 0;
-      flex: 1;
+      min-width: 120px;
+      flex: 1 1 auto;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 4px 8px;
     }
 
     .tag-manage-name {
@@ -1077,6 +1079,7 @@
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
+      margin-left: auto;
     }
 
     .mini-action-btn {
@@ -3838,6 +3841,7 @@ const PWA_SW_CONTENT = [
         // CSVバックアップ＆インポート状態
         lastExportAt: null,
         pendingImportSongs: null,
+        tagOrder: [],
 
         // Phase 5：PWA・Service Worker状態
         swRegistration: null,
@@ -4133,6 +4137,42 @@ const PWA_SW_CONTENT = [
         return getMaxId() + 1;
       }
 
+      function compareTagsByCustomOrder(a, b) {
+        const idxA = state.tagOrder.indexOf(a);
+        const idxB = state.tagOrder.indexOf(b);
+        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+        if (idxA !== -1) return -1;
+        if (idxB !== -1) return 1;
+        return a.localeCompare(b, 'ja');
+      }
+
+      function syncTagOrderWithSongs() {
+        const existingSet = new Set();
+        state.songs.forEach((song) => {
+          if (!Array.isArray(song.tags)) return;
+          song.tags.forEach((t) => {
+            const trimmed = sanitizeTagName(t);
+            if (trimmed) existingSet.add(trimmed);
+          });
+        });
+
+        const nextOrder = state.tagOrder.filter((t) => existingSet.has(t));
+        const inOrderSet = new Set(nextOrder);
+        const remaining = Array.from(existingSet)
+          .filter((t) => !inOrderSet.has(t))
+          .sort((a, b) => a.localeCompare(b, 'ja'));
+
+        const merged = [...nextOrder, ...remaining];
+        const changed =
+          merged.length !== state.tagOrder.length ||
+          merged.some((t, i) => t !== state.tagOrder[i]);
+
+        if (changed) {
+          state.tagOrder = merged;
+          savePrefs();
+        }
+      }
+
       function getAllAvailableTags() {
         const tagSet = new Set();
         state.songs.forEach((song) => {
@@ -4144,7 +4184,7 @@ const PWA_SW_CONTENT = [
           }
         });
         state.selectedModalTags.forEach((t) => tagSet.add(t));
-        return Array.from(tagSet).sort((a, b) => a.localeCompare(b, 'ja'));
+        return Array.from(tagSet).sort(compareTagsByCustomOrder);
       }
 
       function getActiveTagCounts() {
@@ -4164,7 +4204,7 @@ const PWA_SW_CONTENT = [
           if (!countMap.has(t)) countMap.set(t, 0);
         });
         return Array.from(countMap.entries()).sort((a, b) =>
-          a[0].localeCompare(b[0], 'ja')
+          compareTagsByCustomOrder(a[0], b[0])
         );
       }
 
@@ -4186,7 +4226,7 @@ const PWA_SW_CONTENT = [
           });
         });
         return Array.from(countMap.entries()).sort((a, b) =>
-          a[0].localeCompare(b[0], 'ja')
+          compareTagsByCustomOrder(a[0], b[0])
         );
       }
 
@@ -4586,6 +4626,11 @@ function showToast(message) {
           if (typeof prefs.lastExportAt === 'string' && prefs.lastExportAt) {
             state.lastExportAt = prefs.lastExportAt;
           }
+          if (Array.isArray(prefs.tagOrder)) {
+            state.tagOrder = Array.from(
+              new Set(prefs.tagOrder.map(sanitizeTagName).filter(Boolean))
+            );
+          }
         } catch (err) {
           console.error('設定の読み込みに失敗しました:', err);
         }
@@ -4598,7 +4643,8 @@ function showToast(message) {
             JSON.stringify({
               sortField: state.sortField,
               sortOrder: state.sortOrder,
-              lastExportAt: state.lastExportAt
+              lastExportAt: state.lastExportAt,
+              tagOrder: state.tagOrder
             })
           );
         } catch (err) {
@@ -6683,7 +6729,24 @@ const userMsg = {
       // 設定タブのタグ一括管理（描画・名称変更/統合・一括削除）
       // -----------------------------------------------------------------------
 
+      function moveTagOrder(tagName, direction) {
+        syncTagOrderWithSongs();
+        const idx = state.tagOrder.indexOf(tagName);
+        if (idx === -1) return;
+
+        const targetIdx = idx + direction;
+        if (targetIdx < 0 || targetIdx >= state.tagOrder.length) return;
+
+        const nextOrder = [...state.tagOrder];
+        const [moved] = nextOrder.splice(idx, 1);
+        nextOrder.splice(targetIdx, 0, moved);
+        state.tagOrder = nextOrder;
+        savePrefs();
+        renderAll();
+      }
+
       function renderTagManagement() {
+        syncTagOrderWithSongs();
         const tagEntries = getAllTagCounts();
         els.tagManageTotalCount.textContent = `${tagEntries.length}個`;
 
@@ -6694,11 +6757,13 @@ const userMsg = {
         }
 
         els.tagManageList.innerHTML = tagEntries
-          .map(([tag, info]) => {
+          .map(([tag, info], idx) => {
             const countLabel =
               info.trash > 0
                 ? `${info.total}曲（ゴミ箱${info.trash}）`
                 : `${info.total}曲`;
+            const isFirst = idx === 0;
+            const isLast = idx === tagEntries.length - 1;
             return `
               <div class="tag-manage-row">
                 <div class="tag-manage-info">
@@ -6706,6 +6771,8 @@ const userMsg = {
                   <span class="tag-manage-count">${countLabel}</span>
                 </div>
                 <div class="tag-manage-actions">
+                  <button type="button" class="mini-action-btn" data-move-tag="${escapeHtml(tag)}" data-move-dir="-1" aria-label="上へ移動" ${isFirst ? 'disabled style="opacity:0.35;"' : ''}>↑</button>
+                  <button type="button" class="mini-action-btn" data-move-tag="${escapeHtml(tag)}" data-move-dir="1" aria-label="下へ移動" ${isLast ? 'disabled style="opacity:0.35;"' : ''}>↓</button>
                   <button type="button" class="mini-action-btn" data-rename-tag="${escapeHtml(tag)}">変更</button>
                   <button type="button" class="mini-action-btn danger" data-delete-tag="${escapeHtml(tag)}">削除</button>
                 </div>
@@ -6787,6 +6854,13 @@ const userMsg = {
           const replaced = song.tags.map((t) => (t === oldName ? newName : t));
           song.tags = Array.from(new Set(replaced));
         });
+
+        if (state.tagOrder.includes(oldName)) {
+          state.tagOrder = Array.from(
+            new Set(state.tagOrder.map((t) => (t === oldName ? newName : t)))
+          );
+          savePrefs();
+        }
 
         if (state.filterTags.includes(oldName)) {
           state.filterTags = Array.from(
@@ -7838,6 +7912,11 @@ const userMsg = {
 
         // 設定タブ内のタグ一括管理イベント
         els.tagManageList.addEventListener('click', (e) => {
+          const moveBtn = e.target.closest('[data-move-tag]');
+          if (moveBtn && !moveBtn.disabled) {
+            moveTagOrder(moveBtn.dataset.moveTag, Number(moveBtn.dataset.moveDir));
+            return;
+          }
           const renameBtn = e.target.closest('[data-rename-tag]');
           if (renameBtn) {
             openRenameTagModal(renameBtn.dataset.renameTag);
