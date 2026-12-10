@@ -4437,7 +4437,11 @@ function showToast(message) {
       }
 
       async function shareOrDownloadBlob(blob, filename, mimeType, shareTitle) {
-        if (typeof File !== 'undefined' && typeof navigator.share === 'function') {
+        const isMobileLike =
+          /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '') ||
+          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+        if (isMobileLike && typeof File !== 'undefined' && typeof navigator.share === 'function') {
           try {
             const file = new File([blob], filename, { type: mimeType });
             if (typeof navigator.canShare !== 'function' || navigator.canShare({ files: [file] })) {
@@ -5792,44 +5796,47 @@ try {
       function buildMylistContextText() {
         const activeSongs = state.songs
           .filter((s) => !s.isDeleted)
-          .sort((a, b) => a.id - b.id);
+          .sort((a, b) => b.id - a.id);
 
         if (activeSongs.length === 0) {
           return '【ユーザーのマイリスト】現在登録されている曲は0曲です。';
         }
 
-        const maxSongs = 250;
+        const maxSongs = 1000;
+        const maxChars = 60000;
+        const cleanCell = (val) => String(val ?? '').replace(/\|/g, '｜').replace(/\s+/g, ' ').trim();
         const lines = [
-          `【ユーザーのマイリスト（ゴミ箱除く全${activeSongs.length}曲）】`,
-          '形式: [ID] 曲名 / アーティスト | キー(仮は?付き) | タグ | メモ'
+          `【ユーザーのマイリスト（ゴミ箱除く全${activeSongs.length}曲・ID降順）】`,
+          '形式: ID|曲名|アーティスト|発売年|キー(仮は?付き)|タグ|メモ'
         ];
 
         let totalChars = 0;
         let includedCount = 0;
 
         for (const song of activeSongs) {
-          if (includedCount >= maxSongs || totalChars > 18000) break;
+          if (includedCount >= maxSongs || totalChars > maxChars) break;
 
-          const keyLabel = `${formatKeyNumber(song.key)}${song.isTentative ? '?' : ''}`;
-          const artistLabel = song.artist || 'アーティスト未設定';
-          const tagPart =
-            Array.isArray(song.tags) && song.tags.length > 0
-              ? ` | タグ:${song.tags.join(',')}`
+          const titleText = cleanCell(song.title);
+          const artistText = cleanCell(song.artist) || '未設定';
+          const yearText =
+            song.releaseYear !== null && song.releaseYear !== undefined
+              ? String(song.releaseYear)
               : '';
-          const memoOneLine = String(song.memo || '')
-            .replace(/\s+/g, ' ')
-            .trim()
-            .slice(0, 70);
-          const memoPart = memoOneLine ? ` | メモ:${memoOneLine}` : '';
+          const keyLabel = `${formatKeyNumber(song.key)}${song.isTentative ? '?' : ''}`;
+          const tagText =
+            Array.isArray(song.tags) && song.tags.length > 0
+              ? song.tags.map(cleanCell).filter(Boolean).join(',')
+              : '';
+          const memoText = cleanCell(song.memo).slice(0, 70);
 
-          const row = `[ID:${song.id}] ${song.title} / ${artistLabel} | キー:${keyLabel}${tagPart}${memoPart}`;
+          const row = `${song.id}|${titleText}|${artistText}|${yearText}|${keyLabel}|${tagText}|${memoText}`;
           lines.push(row);
-          totalChars += row.length;
+          totalChars += row.length + 1;
           includedCount += 1;
         }
 
         if (includedCount < activeSongs.length) {
-          lines.push(`※件数が多いため先頭${includedCount}曲を表示しています（全${activeSongs.length}曲）。`);
+          lines.push(`※件数が多いため最新${includedCount}曲を表示しています（全${activeSongs.length}曲）。`);
         }
 
         return lines.join('\n');
@@ -6059,7 +6066,7 @@ const userMsg = {
 
         if (usedMylist) {
           sysParts.push(
-            'ユーザーは現在「マイリスト参照」をONにしています。以下の登録曲リスト（設定キー・仮キー?・タグ・メモ含む）を正確に踏まえて回答してください。リストに無い曲を提案する場合は「マイリスト外の提案」と分かるように明記してください。',
+            'ユーザーは現在「マイリスト参照」をONにしています。以下の登録曲リスト（発売年・設定キー・仮キー?・タグ・メモ含む）を正確に踏まえて回答してください。リストに無い曲を提案する場合は「マイリスト外の提案」と分かるように明記してください。',
             '',
             buildMylistContextText()
           );
