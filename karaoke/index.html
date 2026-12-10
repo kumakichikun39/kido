@@ -85,6 +85,7 @@
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
       -webkit-font-smoothing: antialiased;
+      -webkit-text-size-adjust: 100%;
       overscroll-behavior-y: none;
     }
 
@@ -3703,6 +3704,11 @@
       const VALID_THINKING_LEVELS = ['', 'low', 'medium', 'high', 'xhigh'];
     const MIN_KEY = -7;
     const MAX_KEY = 7;
+    const LIST_TITLE_FONT_MAX = 14;
+    const LIST_TITLE_FONT_MIN = 10;
+    const LIST_ARTIST_FONT_MAX = 12;
+    const LIST_ARTIST_FONT_MIN = 9;
+    const LIST_FONT_STEP = 0.5;
     const MIN_RELEASE_YEAR = 1900;
     const MAX_RELEASE_YEAR = 2100;
     const BASE_TAG_ORDER = [
@@ -7159,7 +7165,119 @@ const userMsg = {
       // 画面レンダリング
       // -----------------------------------------------------------------------
 
-      function createSongCardHtml(song, isTrash) {
+      let textMeasureCtx = null;
+      let cachedUiFontFamily = '';
+      let listResizeTimer = null;
+
+      function getTextMeasureContext() {
+        if (!textMeasureCtx) {
+          const canvas = document.createElement('canvas');
+          textMeasureCtx = canvas.getContext('2d');
+        }
+        if (!cachedUiFontFamily && document.body) {
+          cachedUiFontFamily =
+            getComputedStyle(document.body).fontFamily ||
+            '-apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif';
+        }
+        return textMeasureCtx;
+      }
+
+      function calcFittedFontSize(text, maxWidth, maxPx, minPx, fontWeight) {
+        const str = String(text ?? '').trim();
+        if (!str || !Number.isFinite(maxWidth) || maxWidth <= 0) {
+          return maxPx;
+        }
+        const ctx = getTextMeasureContext();
+        if (!ctx) return maxPx;
+
+        const family = cachedUiFontFamily || 'sans-serif';
+        ctx.font = `${fontWeight} ${maxPx}px ${family}`;
+        const maxWidthMeasured = ctx.measureText(str).width;
+        if (maxWidthMeasured <= maxWidth) {
+          return maxPx;
+        }
+
+        const rawEst = (maxWidth / maxWidthMeasured) * maxPx;
+        let size = Math.floor(rawEst / LIST_FONT_STEP) * LIST_FONT_STEP;
+        size = Math.max(minPx, Math.min(maxPx, size));
+
+        while (size > minPx) {
+          ctx.font = `${fontWeight} ${size}px ${family}`;
+          if (ctx.measureText(str).width <= maxWidth) {
+            break;
+          }
+          size = Math.max(minPx, Number((size - LIST_FONT_STEP).toFixed(2)));
+        }
+
+        return size;
+      }
+
+      function getSongListColumnWidths(containerEl) {
+        let rowWidth = containerEl ? containerEl.clientWidth : 0;
+        if (!rowWidth || rowWidth < 120) {
+          const otherEl =
+            containerEl === els.songListContainer
+              ? els.trashListContainer
+              : els.songListContainer;
+          if (otherEl && otherEl.clientWidth >= 120) {
+            rowWidth = otherEl.clientWidth;
+          } else {
+            const shellWidth = Math.min(window.innerWidth || 390, 600);
+            rowWidth = Math.max(240, shellWidth - 20);
+          }
+        }
+
+        // 左右border(2px) + 左右padding(16px) + キー列(36px) + column-gap(6px*2) = 66px
+        const flexWidth = Math.max(100, rowWidth - 66);
+        const titleMaxWidth = Math.max(48, flexWidth * 0.62 - 2);
+        // 歌手名列は padding-left(6px) + border-left(1px) = 7px を差し引く
+        const artistMaxWidth = Math.max(36, flexWidth * 0.38 - 9);
+
+        return { titleMaxWidth, artistMaxWidth };
+      }
+
+      function refitSongListContainer(containerEl) {
+        if (!containerEl || containerEl.clientWidth < 120) return;
+        const cards = containerEl.querySelectorAll('.song-card');
+        if (cards.length === 0) return;
+
+        const { titleMaxWidth, artistMaxWidth } = getSongListColumnWidths(containerEl);
+        cards.forEach((card) => {
+          const titleEl = card.querySelector('.song-title');
+          if (titleEl) {
+            const titlePx = calcFittedFontSize(
+              titleEl.textContent,
+              titleMaxWidth,
+              LIST_TITLE_FONT_MAX,
+              LIST_TITLE_FONT_MIN,
+              700
+            );
+            titleEl.style.fontSize = titlePx < LIST_TITLE_FONT_MAX ? `${titlePx}px` : '';
+          }
+
+          const artistEl = card.querySelector('.song-artist:not(.empty)');
+          if (artistEl) {
+            const artistPx = calcFittedFontSize(
+              artistEl.textContent,
+              artistMaxWidth,
+              LIST_ARTIST_FONT_MAX,
+              LIST_ARTIST_FONT_MIN,
+              500
+            );
+            artistEl.style.fontSize = artistPx < LIST_ARTIST_FONT_MAX ? `${artistPx}px` : '';
+          }
+        });
+      }
+
+      function refitVisibleSongLists() {
+        if (state.currentTab === 'list') {
+          refitSongListContainer(els.songListContainer);
+        } else if (state.currentTab === 'trash') {
+          refitSongListContainer(els.trashListContainer);
+        }
+      }
+
+      function createSongCardHtml(song, isTrash, colWidths) {
         const keyText = formatKeyNumber(song.key);
         const keyToneClass =
           song.key > 0 ? 'key-plus' : song.key < 0 ? 'key-minus' : 'key-zero';
@@ -7167,13 +7285,35 @@ const userMsg = {
         const tentativeMark = song.isTentative
           ? '<span class="key-tentative-mark">?</span>'
           : '';
-        const artistHtml = song.artist
-          ? `<span class="song-artist">${escapeHtml(song.artist)}</span>`
-          : `<span class="song-artist empty" aria-label="アーティスト未設定">—</span>`;
+
+        const widths = colWidths || getSongListColumnWidths(isTrash ? els.trashListContainer : els.songListContainer);
+        const titlePx = calcFittedFontSize(
+          song.title,
+          widths.titleMaxWidth,
+          LIST_TITLE_FONT_MAX,
+          LIST_TITLE_FONT_MIN,
+          700
+        );
+        const titleStyle = titlePx < LIST_TITLE_FONT_MAX ? ` style="font-size:${titlePx}px;"` : '';
+
+        let artistHtml = '';
+        if (song.artist) {
+          const artistPx = calcFittedFontSize(
+            song.artist,
+            widths.artistMaxWidth,
+            LIST_ARTIST_FONT_MAX,
+            LIST_ARTIST_FONT_MIN,
+            500
+          );
+          const artistStyle = artistPx < LIST_ARTIST_FONT_MAX ? ` style="font-size:${artistPx}px;"` : '';
+          artistHtml = `<span class="song-artist"${artistStyle}>${escapeHtml(song.artist)}</span>`;
+        } else {
+          artistHtml = '<span class="song-artist empty" aria-label="アーティスト未設定">—</span>';
+        }
 
         return `
           <button type="button" class="song-card ${isTrash ? 'trash-card' : ''}" data-song-id="${song.id}">
-            <span class="song-title">${escapeHtml(song.title)}</span>
+            <span class="song-title"${titleStyle}>${escapeHtml(song.title)}</span>
             ${artistHtml}
             <span class="key-badge ${keyToneClass} ${tentativeClass}" aria-label="設定キー ${keyText}${song.isTentative ? ' 仮' : ''}">
               <span>${keyText}</span>${tentativeMark}
@@ -7275,8 +7415,9 @@ const userMsg = {
             </div>
           `;
         } else {
+          const colWidths = getSongListColumnWidths(els.songListContainer);
           els.songListContainer.innerHTML = filteredSortedSongs
-            .map((song) => createSongCardHtml(song, false))
+            .map((song) => createSongCardHtml(song, false, colWidths))
             .join('');
         }
       }
@@ -7326,8 +7467,9 @@ const userMsg = {
             </div>
           `;
         } else {
+          const trashColWidths = getSongListColumnWidths(els.trashListContainer);
           els.trashListContainer.innerHTML = trashSongs
-            .map((song) => createSongCardHtml(song, true))
+            .map((song) => createSongCardHtml(song, true, trashColWidths))
             .join('');
         }
 
@@ -7710,6 +7852,15 @@ const userMsg = {
         };
         window.addEventListener('online', handleNetworkChange);
         window.addEventListener('offline', handleNetworkChange);
+
+        const scheduleListRefit = () => {
+          if (listResizeTimer) clearTimeout(listResizeTimer);
+          listResizeTimer = setTimeout(() => {
+            refitVisibleSongLists();
+          }, 120);
+        };
+        window.addEventListener('resize', scheduleListRefit);
+        window.addEventListener('orientationchange', scheduleListRefit);
 
         // Phase 7：AIチャットタブの各種イベント
         els.chatMylistToggle.addEventListener('change', () => {
