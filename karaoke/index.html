@@ -570,140 +570,127 @@
     }
 
     /* ==========================================================================
-       4. 曲一覧・ゴミ箱のカードUI（曲名・アーティスト名・キーの3点のみ表示）
+       4. 曲一覧・ゴミ箱の1行リストUI（曲名・歌手名・キーの3列固定幅・枠なし）
        ========================================================================== */
     .song-list {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 0;
+      margin: 0 -4px;
     }
 
     .song-card {
-      background: linear-gradient(145deg, #1d1b24 0%, #16141b 100%);
-      border: 1px solid rgba(212, 175, 55, 0.18);
-      border-radius: var(--radius-md);
-      padding: 13px 15px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      box-shadow: var(--shadow-sm);
-      cursor: pointer;
-      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
-      text-align: left;
+      appearance: none;
+      -webkit-appearance: none;
+      margin: 0;
+      padding: 0 8px;
       width: 100%;
+      height: 36px;
+      background: #17151d;
+      border: none;
+      border-left: 1px solid rgba(212, 175, 55, 0.18);
+      border-right: 1px solid rgba(212, 175, 55, 0.18);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 62fr) minmax(0, 38fr) 36px;
+      align-items: center;
+      column-gap: 6px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+      text-align: left;
+    }
+
+    .song-card:nth-child(even) {
+      background: #1c1923;
+    }
+
+    .song-card:first-child {
+      border-top: 1px solid rgba(212, 175, 55, 0.18);
+      border-top-left-radius: var(--radius-sm);
+      border-top-right-radius: var(--radius-sm);
+    }
+
+    .song-card:last-child {
+      border-bottom: 1px solid rgba(212, 175, 55, 0.18);
+      border-bottom-left-radius: var(--radius-sm);
+      border-bottom-right-radius: var(--radius-sm);
     }
 
     .song-card:active {
-      transform: scale(0.985);
-      background: #221f2a;
-      border-color: var(--border-gold-strong);
-    }
-
-    .song-card-info {
-      min-width: 0;
-      flex: 1;
+      background: rgba(212, 175, 55, 0.18);
     }
 
     .song-title {
-      font-size: 16px;
+      font-size: 14px;
       font-weight: 700;
       color: var(--text-main);
-      line-height: 1.35;
-      word-break: break-word;
-    }
-
-    .song-meta-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 3px;
-      min-width: 0;
-    }
-
-    .song-artist {
-      font-size: 13px;
-      color: var(--text-sub);
+      line-height: 1.2;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       min-width: 0;
-      flex: 0 1 auto;
+    }
+
+    .song-artist {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-sub);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      padding-left: 6px;
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .song-artist.empty {
       color: var(--text-muted);
-      font-style: italic;
-    }
-
-    .song-year-badge {
-      flex-shrink: 0;
-      display: inline-flex;
-      align-items: center;
-      padding: 1px 6px;
-      border-radius: 5px;
-      font-size: 11px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      line-height: 1.4;
-      color: var(--primary-light);
-      background: var(--primary-softer);
-      border: 1px solid rgba(212, 175, 55, 0.24);
     }
 
     .key-badge {
-      flex-shrink: 0;
-      min-width: 60px;
-      height: 38px;
-      padding: 0 10px;
-      border-radius: var(--radius-sm);
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      font-size: 17px;
+      justify-content: flex-end;
+      width: 100%;
+      padding-left: 4px;
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 14px;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.02em;
-      background-color: var(--primary-soft);
+      line-height: 1;
+      white-space: nowrap;
       color: var(--primary-light);
-      border: 1.5px solid var(--border-gold);
     }
 
     .key-badge.key-zero {
-      background-color: rgba(255, 255, 255, 0.06);
       color: #e6e1d6;
-      border-color: rgba(255, 255, 255, 0.2);
     }
 
     .key-badge.key-plus {
-      background-color: rgba(225, 91, 128, 0.15);
       color: #f9a8c0;
-      border-color: rgba(225, 91, 128, 0.45);
     }
 
     .key-badge.key-minus {
-      background-color: rgba(96, 165, 250, 0.14);
       color: #93c5fd;
-      border-color: rgba(96, 165, 250, 0.42);
     }
 
     .key-badge.is-tentative {
-      border-style: dashed;
-      border-color: var(--tentative-border);
-      background-color: var(--tentative-soft);
       color: var(--tentative);
     }
 
     .key-tentative-mark {
-      font-size: 14px;
+      font-size: 12px;
       margin-left: 1px;
       opacity: 0.95;
     }
 
     .trash-card {
-      opacity: 0.85;
-      border-style: dashed;
-      border-color: rgba(255, 255, 255, 0.18);
+      opacity: 0.78;
+      border-bottom-style: dashed;
     }
 
     .empty-state {
@@ -7181,25 +7168,16 @@ const userMsg = {
           ? '<span class="key-tentative-mark">?</span>'
           : '';
         const artistHtml = song.artist
-          ? `<div class="song-artist">${escapeHtml(song.artist)}</div>`
-          : `<div class="song-artist empty">アーティスト未設定</div>`;
-        const yearBadgeHtml =
-          song.releaseYear !== null && song.releaseYear !== undefined
-            ? `<span class="song-year-badge">${escapeHtml(song.releaseYear)}</span>`
-            : '';
+          ? `<span class="song-artist">${escapeHtml(song.artist)}</span>`
+          : `<span class="song-artist empty" aria-label="アーティスト未設定">—</span>`;
 
         return `
           <button type="button" class="song-card ${isTrash ? 'trash-card' : ''}" data-song-id="${song.id}">
-            <div class="song-card-info">
-              <div class="song-title">${escapeHtml(song.title)}</div>
-              <div class="song-meta-row">
-                ${artistHtml}
-                ${yearBadgeHtml}
-              </div>
-            </div>
-            <div class="key-badge ${keyToneClass} ${tentativeClass}" aria-label="設定キー ${keyText}${song.isTentative ? ' 仮' : ''}">
+            <span class="song-title">${escapeHtml(song.title)}</span>
+            ${artistHtml}
+            <span class="key-badge ${keyToneClass} ${tentativeClass}" aria-label="設定キー ${keyText}${song.isTentative ? ' 仮' : ''}">
               <span>${keyText}</span>${tentativeMark}
-            </div>
+            </span>
           </button>
         `;
       }
