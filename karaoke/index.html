@@ -613,18 +613,42 @@
       word-break: break-word;
     }
 
+    .song-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 3px;
+      min-width: 0;
+    }
+
     .song-artist {
       font-size: 13px;
       color: var(--text-sub);
-      margin-top: 2px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      min-width: 0;
+      flex: 0 1 auto;
     }
 
     .song-artist.empty {
       color: var(--text-muted);
       font-style: italic;
+    }
+
+    .song-year-badge {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.4;
+      color: var(--primary-light);
+      background: var(--primary-softer);
+      border: 1px solid rgba(212, 175, 55, 0.24);
     }
 
     .key-badge {
@@ -2941,8 +2965,8 @@
                   <option value="id">ID順</option>
                   <option value="title">曲名順（読み優先）</option>
                   <option value="artist">アーティスト順</option>
+                  <option value="releaseYear">発売年順</option>
                   <option value="key">設定キー順</option>
-                  <option value="updatedAt">更新日順</option>
                   <option value="createdAt">登録日順</option>
                 </select>
                 <span class="sort-chevron" aria-hidden="true">
@@ -3424,6 +3448,15 @@
           <input type="text" id="inputArtist" class="form-input" placeholder="例：岡村靖幸" autocomplete="off">
         </div>
 
+        <!-- 発売年（任意・4桁西暦） -->
+        <div class="form-group">
+          <label class="form-label" for="inputReleaseYear">
+            <span>発売年（西暦4桁／任意）</span>
+          </label>
+          <input type="text" id="inputReleaseYear" class="form-input" inputmode="numeric" maxlength="4" placeholder="例：2011" autocomplete="off">
+          <div id="releaseYearErrorMsg" class="error-msg">1900〜2100の4桁西暦で入力してください（空欄も可）</div>
+        </div>
+
         <!-- Phase 6：AIアシスト（読み仮名・検索用別名・おすすめタグ・メモ整理） -->
         <div id="aiAssistPanel" class="ai-assist-panel">
           <div class="ai-assist-header">
@@ -3434,7 +3467,7 @@
                 </svg>
                 <span>AIアシスト（Gemini）</span>
               </span>
-              <span class="ai-assist-sub">読み仮名・別名・タグ・メモ整理を一括提案（手動反映）</span>
+              <span class="ai-assist-sub">読み仮名・発売年・別名・タグ・メモ整理を一括提案（手動反映）</span>
             </div>
             <button type="button" id="runAiAssistBtn" class="ai-assist-run-btn">
               <span>提案を取得</span>
@@ -3499,7 +3532,6 @@
         <div id="editOnlySection" style="display: none;">
           <div class="meta-dates">
             <span id="metaCreatedAt">登録日: -</span>
-            <span id="metaUpdatedAt">更新日: -</span>
           </div>
           <div class="trash-move-wrap">
             <button type="button" id="moveToTrashBtn" class="btn btn-danger-outline">
@@ -3682,22 +3714,37 @@
         { id: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro Preview' }
       ];
       const VALID_THINKING_LEVELS = ['', 'low', 'medium', 'high', 'xhigh'];
-      const MIN_KEY = -7;
-      const MAX_KEY = 7;
-      const VALID_SORT_FIELDS = ['id', 'title', 'artist', 'key', 'updatedAt', 'createdAt'];
-      const CSV_HEADERS = [
-        'id',
-        'title',
-        'reading',
-        'artist',
-        'key',
-        'isTentative',
-        'tags',
-        'memo',
-        'createdAt',
-        'updatedAt',
-        'isDeleted'
-      ];
+    const MIN_KEY = -7;
+    const MAX_KEY = 7;
+    const MIN_RELEASE_YEAR = 1900;
+    const MAX_RELEASE_YEAR = 2100;
+    const BASE_TAG_ORDER = [
+      '十八番',
+      'お気に入り',
+      '同年代',
+      'アニメ',
+      'アイドル',
+      'ボカロ',
+      '盛り上げ',
+      'バラード',
+      'マイナー'
+    ];
+    const DECADE_TAGS = ['〜70年代', '80年代', '90年代', '00年代', '10年代', '20年代'];
+    const DEFAULT_TAG_ORDER = [...BASE_TAG_ORDER, ...DECADE_TAGS];
+    const VALID_SORT_FIELDS = ['id', 'title', 'artist', 'releaseYear', 'key', 'createdAt'];
+    const CSV_HEADERS = [
+      'id',
+      'title',
+      'reading',
+      'artist',
+      'releaseYear',
+      'key',
+      'isTentative',
+      'tags',
+      'memo',
+      'createdAt',
+      'isDeleted'
+    ];
       const BACKUP_REMINDER_DAYS = 30;
 
       // Phase 5：GitHub Pages等へ配置するPWA設定ファイルの内容（そのまま保存・コピー可能）
@@ -3735,7 +3782,7 @@
 const PWA_SW_CONTENT = [
         "/* カラオケリスト Service Worker（ネット優先＋オフラインキャッシュ型） */",
         "const CACHE_PREFIX = 'karaoke-list-cache-';",
-        "const CACHE_NAME = 'karaoke-list-cache-v3';",
+        "const CACHE_NAME = 'karaoke-list-cache-v4';",
         "const CORE_ASSETS = [",
         "  './',",
         "  './index.html',",
@@ -3989,6 +4036,8 @@ const PWA_SW_CONTENT = [
         titleErrorMsg: document.getElementById('titleErrorMsg'),
         inputReading: document.getElementById('inputReading'),
         inputArtist: document.getElementById('inputArtist'),
+        inputReleaseYear: document.getElementById('inputReleaseYear'),
+        releaseYearErrorMsg: document.getElementById('releaseYearErrorMsg'),
 
         // Phase 6：モーダル内 AIアシスト
         aiAssistPanel: document.getElementById('aiAssistPanel'),
@@ -4008,7 +4057,6 @@ const PWA_SW_CONTENT = [
         inputMemo: document.getElementById('inputMemo'),
         editOnlySection: document.getElementById('editOnlySection'),
         metaCreatedAt: document.getElementById('metaCreatedAt'),
-        metaUpdatedAt: document.getElementById('metaUpdatedAt'),
         moveToTrashBtn: document.getElementById('moveToTrashBtn'),
 
         // ゴミ箱アクション＆確認モーダル
@@ -4118,117 +4166,240 @@ const PWA_SW_CONTENT = [
           );
       }
 
-      function sanitizeTagName(raw) {
-        return String(raw ?? '').replace(/\|/g, '').trim();
+    function sanitizeTagName(raw) {
+      return String(raw ?? '').replace(/\|/g, '').trim();
+    }
+
+    function normalizeReleaseYear(raw) {
+      if (raw === null || raw === undefined) return null;
+      const s = String(raw).normalize('NFKC').trim();
+      if (!s) return null;
+      if (!/^\d{4}$/.test(s)) return null;
+      const num = Number(s);
+      if (!Number.isInteger(num) || num < MIN_RELEASE_YEAR || num > MAX_RELEASE_YEAR) {
+        return null;
+      }
+      return num;
+    }
+
+    function getDecadeTagForYear(year) {
+      const y = normalizeReleaseYear(year);
+      if (y === null) return null;
+      if (y <= 1979) return '〜70年代';
+      if (y <= 1989) return '80年代';
+      if (y <= 1999) return '90年代';
+      if (y <= 2009) return '00年代';
+      if (y <= 2019) return '10年代';
+      if (y <= 2029) return '20年代';
+      return null;
+    }
+
+    function syncDecadeTagFromReleaseYearInput() {
+      const raw = els.inputReleaseYear.value.normalize('NFKC').trim();
+      if (raw === '') {
+        const nextTags = state.selectedModalTags.filter((t) => !DECADE_TAGS.includes(t));
+        if (nextTags.length !== state.selectedModalTags.length) {
+          state.selectedModalTags = nextTags;
+          renderModalTagChips();
+          if (state.aiAssistSuggestion) {
+            renderAiAssistResults();
+          }
+        }
+        return;
       }
 
-      function formatKeyNumber(keyNum) {
-        const n = Number(keyNum) || 0;
-        if (n > 0) return `+${n}`;
-        return String(n);
-      }
+      const year = normalizeReleaseYear(raw);
+      if (year === null) return;
 
-      function getMaxId() {
-        if (state.songs.length === 0) return 0;
-        return state.songs.reduce((max, s) => (s.id > max ? s.id : max), 0);
-      }
+      const targetDecadeTag = getDecadeTagForYear(year);
+      const withoutDecades = state.selectedModalTags.filter((t) => !DECADE_TAGS.includes(t));
+      const nextTags = targetDecadeTag ? [...withoutDecades, targetDecadeTag] : withoutDecades;
 
-      function getNextId() {
-        return getMaxId() + 1;
-      }
+      const changed =
+        nextTags.length !== state.selectedModalTags.length ||
+        nextTags.some((t, i) => t !== state.selectedModalTags[i]);
 
-      function compareTagsByCustomOrder(a, b) {
-        const idxA = state.tagOrder.indexOf(a);
-        const idxB = state.tagOrder.indexOf(b);
-        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-        if (idxA !== -1) return -1;
-        if (idxB !== -1) return 1;
-        return a.localeCompare(b, 'ja');
-      }
-
-      function syncTagOrderWithSongs() {
-        const existingSet = new Set();
-        state.songs.forEach((song) => {
-          if (!Array.isArray(song.tags)) return;
-          song.tags.forEach((t) => {
-            const trimmed = sanitizeTagName(t);
-            if (trimmed) existingSet.add(trimmed);
-          });
-        });
-
-        const nextOrder = state.tagOrder.filter((t) => existingSet.has(t));
-        const inOrderSet = new Set(nextOrder);
-        const remaining = Array.from(existingSet)
-          .filter((t) => !inOrderSet.has(t))
-          .sort((a, b) => a.localeCompare(b, 'ja'));
-
-        const merged = [...nextOrder, ...remaining];
-        const changed =
-          merged.length !== state.tagOrder.length ||
-          merged.some((t, i) => t !== state.tagOrder[i]);
-
-        if (changed) {
-          state.tagOrder = merged;
-          savePrefs();
+      if (changed) {
+        state.selectedModalTags = nextTags;
+        renderModalTagChips();
+        if (state.aiAssistSuggestion) {
+          renderAiAssistResults();
         }
       }
+   } 
 
-      function getAllAvailableTags() {
-        const tagSet = new Set();
-        state.songs.forEach((song) => {
-          if (Array.isArray(song.tags)) {
-            song.tags.forEach((t) => {
-              const trimmed = sanitizeTagName(t);
-              if (trimmed) tagSet.add(trimmed);
-            });
+    function compareDefaultTagOrder(a, b) {
+      const getRank = (tag) => {
+        const baseIdx = BASE_TAG_ORDER.indexOf(tag);
+        if (baseIdx !== -1) return { group: 0, idx: baseIdx };
+        const decIdx = DECADE_TAGS.indexOf(tag);
+        if (decIdx !== -1) return { group: 2, idx: decIdx };
+        return { group: 1, idx: 0 };
+      };
+      const ra = getRank(a);
+      const rb = getRank(b);
+      if (ra.group !== rb.group) return ra.group - rb.group;
+      if (ra.idx !== rb.idx) return ra.idx - rb.idx;
+      return a.localeCompare(b, 'ja');
+    }
+
+    function sortTagsWithOrder(tags) {
+      const tagSet = new Set(tags);
+      const order = Array.isArray(state.tagOrder) ? state.tagOrder : [];
+      const result = order.filter((t) => tagSet.has(t));
+      const remaining = Array.from(tagSet)
+        .filter((t) => !result.includes(t))
+        .sort(compareDefaultTagOrder);
+
+      remaining.forEach((tag) => {
+        const baseIdx = BASE_TAG_ORDER.indexOf(tag);
+        if (baseIdx !== -1) {
+          const laterIndices = BASE_TAG_ORDER.slice(baseIdx + 1)
+            .map((later) => result.indexOf(later))
+            .filter((idx) => idx !== -1);
+          if (laterIndices.length > 0) {
+            result.splice(Math.min(...laterIndices), 0, tag);
+            return;
           }
-        });
-        state.selectedModalTags.forEach((t) => tagSet.add(t));
-        return Array.from(tagSet).sort(compareTagsByCustomOrder);
-      }
+          const firstDecadeIdx = result.findIndex((t) => DECADE_TAGS.includes(t));
+          if (firstDecadeIdx !== -1) {
+            result.splice(firstDecadeIdx, 0, tag);
+            return;
+          }
+          result.push(tag);
+          return;
+        }
 
-      function getActiveTagCounts() {
-        const countMap = new Map();
-        state.songs.forEach((song) => {
-          if (song.isDeleted || !Array.isArray(song.tags)) return;
-          song.tags.forEach((tag) => {
-            const trimmed = sanitizeTagName(tag);
-            if (!trimmed) return;
-            countMap.set(trimmed, (countMap.get(trimmed) || 0) + 1);
-          });
-        });
-        state.filterTags.forEach((t) => {
-          if (!countMap.has(t)) countMap.set(t, 0);
-        });
-        state.draftFilterTags.forEach((t) => {
-          if (!countMap.has(t)) countMap.set(t, 0);
-        });
-        return Array.from(countMap.entries()).sort((a, b) =>
-          compareTagsByCustomOrder(a[0], b[0])
-        );
-      }
+        const decIdx = DECADE_TAGS.indexOf(tag);
+        if (decIdx !== -1) {
+          const laterIndices = DECADE_TAGS.slice(decIdx + 1)
+            .map((later) => result.indexOf(later))
+            .filter((idx) => idx !== -1);
+          if (laterIndices.length > 0) {
+            result.splice(Math.min(...laterIndices), 0, tag);
+            return;
+          }
+          result.push(tag);
+          return;
+        }
 
-      function getAllTagCounts() {
-        const countMap = new Map();
-        state.songs.forEach((song) => {
-          if (!Array.isArray(song.tags)) return;
-          song.tags.forEach((tag) => {
-            const trimmed = sanitizeTagName(tag);
-            if (!trimmed) return;
-            const entry = countMap.get(trimmed) || { total: 0, active: 0, trash: 0 };
-            entry.total += 1;
-            if (song.isDeleted) {
-              entry.trash += 1;
-            } else {
-              entry.active += 1;
-            }
-            countMap.set(trimmed, entry);
-          });
+        const firstDecadeIdx = result.findIndex((t) => DECADE_TAGS.includes(t));
+        if (firstDecadeIdx !== -1) {
+          result.splice(firstDecadeIdx, 0, tag);
+        } else {
+          result.push(tag);
+        }
+      });
+
+      return result;
+    }
+
+    function syncTagOrderWithSongs() {
+      const usedTags = new Set();
+      state.songs.forEach((song) => {
+        if (!Array.isArray(song.tags)) return;
+        song.tags.forEach((tag) => {
+          const trimmed = sanitizeTagName(tag);
+          if (trimmed) usedTags.add(trimmed);
         });
-        return Array.from(countMap.entries()).sort((a, b) =>
-          compareTagsByCustomOrder(a[0], b[0])
-        );
+      });
+
+      const prevOrder = Array.isArray(state.tagOrder) ? state.tagOrder : [];
+      const nextOrder = sortTagsWithOrder(usedTags);
+      const changed =
+        nextOrder.length !== prevOrder.length ||
+        nextOrder.some((t, i) => t !== prevOrder[i]);
+
+      if (changed) {
+        state.tagOrder = nextOrder;
+        savePrefs();
       }
+    }
+
+    function compareTagOrder(a, b) {
+      const order = Array.isArray(state.tagOrder) ? state.tagOrder : [];
+      const idxA = order.indexOf(a);
+      const idxB = order.indexOf(b);
+      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+      if (idxA !== -1) return -1;
+      if (idxB !== -1) return 1;
+      return compareDefaultTagOrder(a, b);
+    }
+
+    function formatKeyNumber(keyNum) {
+      const n = Number(keyNum) || 0;
+      if (n > 0) return `+${n}`;
+      return String(n);
+    }
+
+    function getMaxId() {
+      if (state.songs.length === 0) return 0;
+      return state.songs.reduce((max, s) => (s.id > max ? s.id : max), 0);
+    }
+
+    function getNextId() {
+      return getMaxId() + 1;
+    }
+
+    function getAllAvailableTags() {
+      syncTagOrderWithSongs();
+      const tagSet = new Set(DEFAULT_TAG_ORDER);
+      state.songs.forEach((song) => {
+        if (Array.isArray(song.tags)) {
+          song.tags.forEach((t) => {
+            const trimmed = sanitizeTagName(t);
+            if (trimmed) tagSet.add(trimmed);
+          });
+        }
+      });
+      state.selectedModalTags.forEach((t) => tagSet.add(t));
+      return sortTagsWithOrder(tagSet);
+    }
+
+    function getActiveTagCounts() {
+      syncTagOrderWithSongs();
+      const countMap = new Map();
+      state.songs.forEach((song) => {
+        if (song.isDeleted || !Array.isArray(song.tags)) return;
+        song.tags.forEach((tag) => {
+          const trimmed = sanitizeTagName(tag);
+          if (!trimmed) return;
+          countMap.set(trimmed, (countMap.get(trimmed) || 0) + 1);
+        });
+      });
+      state.filterTags.forEach((t) => {
+        if (!countMap.has(t)) countMap.set(t, 0);
+      });
+      state.draftFilterTags.forEach((t) => {
+        if (!countMap.has(t)) countMap.set(t, 0);
+      });
+      return Array.from(countMap.entries()).sort((a, b) =>
+        compareTagOrder(a[0], b[0])
+      );
+    }
+
+    function getAllTagCounts() {
+      syncTagOrderWithSongs();
+      const countMap = new Map();
+      state.songs.forEach((song) => {
+        if (!Array.isArray(song.tags)) return;
+        song.tags.forEach((tag) => {
+          const trimmed = sanitizeTagName(tag);
+          if (!trimmed) return;
+          const entry = countMap.get(trimmed) || { total: 0, active: 0, trash: 0 };
+          entry.total += 1;
+          if (song.isDeleted) {
+            entry.trash += 1;
+          } else {
+            entry.active += 1;
+          }
+          countMap.set(trimmed, entry);
+        });
+      });
+      return Array.from(countMap.entries()).sort((a, b) =>
+        compareTagOrder(a[0], b[0])
+      );
+    }
 
 function showToast(message) {
         if (state.toastTimer) {
@@ -4562,28 +4733,28 @@ function showToast(message) {
       // データ永続化（LocalStorage）
       // -----------------------------------------------------------------------
 
-      function normalizeSong(raw) {
-        const today = getTodayString();
-        const parsedKey = Number.isFinite(Number(raw.key))
-          ? Math.max(MIN_KEY, Math.min(MAX_KEY, Math.round(Number(raw.key))))
-          : 0;
+    function normalizeSong(raw) {
+      const today = getTodayString();
+      const parsedKey = Number.isFinite(Number(raw.key))
+        ? Math.max(MIN_KEY, Math.min(MAX_KEY, Math.round(Number(raw.key))))
+        : 0;
 
-        return {
-          id: Number(raw.id) || 1,
-          title: String(raw.title ?? '').trim(),
-          reading: String(raw.reading ?? '').trim(),
-          artist: String(raw.artist ?? '').trim(),
-          key: parsedKey,
-          isTentative: parseFlexibleBoolean(raw.isTentative),
-          tags: Array.isArray(raw.tags)
-            ? Array.from(new Set(raw.tags.map(sanitizeTagName).filter(Boolean)))
-            : [],
-          memo: String(raw.memo ?? ''),
-          createdAt: normalizeDateString(raw.createdAt, today),
-          updatedAt: normalizeDateString(raw.updatedAt, today),
-          isDeleted: parseFlexibleBoolean(raw.isDeleted)
-        };
-      }
+      return {
+        id: Number(raw.id) || 1,
+        title: String(raw.title ?? '').trim(),
+        reading: String(raw.reading ?? '').trim(),
+        artist: String(raw.artist ?? '').trim(),
+        releaseYear: normalizeReleaseYear(raw.releaseYear),
+        key: parsedKey,
+        isTentative: parseFlexibleBoolean(raw.isTentative),
+        tags: Array.isArray(raw.tags)
+          ? Array.from(new Set(raw.tags.map(sanitizeTagName).filter(Boolean))).sort(compareTagOrder)
+          : [],
+        memo: String(raw.memo ?? ''),
+        createdAt: normalizeDateString(raw.createdAt, today),
+        isDeleted: parseFlexibleBoolean(raw.isDeleted)
+      };
+    }
 
       function loadSongs() {
         try {
@@ -5227,6 +5398,7 @@ const result = await callGeminiApi({
 
         const obj = JSON.parse(cleaned);
         const reading = typeof obj.reading === 'string' ? obj.reading.trim() : '';
+        const releaseYear = normalizeReleaseYear(obj.releaseYear);
         const aliases = Array.isArray(obj.aliases)
           ? Array.from(new Set(obj.aliases.map((s) => String(s ?? '').trim()).filter(Boolean))).slice(0, 5)
           : [];
@@ -5235,7 +5407,7 @@ const result = await callGeminiApi({
           : [];
         const refinedMemo = typeof obj.refinedMemo === 'string' ? obj.refinedMemo.trim() : '';
 
-        return { reading, aliases, tags, refinedMemo };
+        return { reading, releaseYear, aliases, tags, refinedMemo };
       }
 
       function renderAiAssistResults() {
@@ -5266,7 +5438,25 @@ const result = await callGeminiApi({
           `);
         }
 
-        // 2. 検索用の別名候補（メモ欄へ追記）
+        // 2. 発売年（西暦4桁・年代タグも自動連動）
+        if (sug.releaseYear !== null && sug.releaseYear !== undefined) {
+          const isApplied = normalizeReleaseYear(els.inputReleaseYear.value) === sug.releaseYear;
+          blocks.push(`
+            <div class="ai-suggestion-block">
+              <div class="ai-suggestion-head">
+                <span>2. 発売年（年代タグも自動連動）</span>
+              </div>
+              <div class="ai-suggestion-row">
+                <span class="ai-suggestion-value">${escapeHtml(sug.releaseYear)}年</span>
+                <button type="button" class="ai-apply-btn ${isApplied ? 'is-applied' : ''}" data-ai-apply-year="1">
+                  ${isApplied ? '反映済み ✓' : '発売年欄に反映'}
+                </button>
+              </div>
+            </div>
+          `);
+        }
+
+        // 3. 検索用の別名候補（メモ欄へ追記）
         if (sug.aliases.length > 0) {
           const curMemoNorm = normalizeText(els.inputMemo.value);
           const aliasChips = sug.aliases
@@ -5284,14 +5474,14 @@ const result = await callGeminiApi({
           blocks.push(`
             <div class="ai-suggestion-block">
               <div class="ai-suggestion-head">
-                <span>2. 検索用の別名候補（タップでメモ欄へ追記）</span>
+                <span>3. 検索用の別名候補（タップでメモ欄へ追記）</span>
               </div>
               <div class="ai-chips-row">${aliasChips}</div>
             </div>
           `);
         }
 
-        // 3. おすすめタグ（タップで選択／解除）
+        // 4. おすすめタグ（タップで選択／解除）
         if (sug.tags.length > 0) {
           const tagChips = sug.tags
             .map((tag) => {
@@ -5308,20 +5498,20 @@ const result = await callGeminiApi({
           blocks.push(`
             <div class="ai-suggestion-block">
               <div class="ai-suggestion-head">
-                <span>3. おすすめタグ（タップで選択切替）</span>
+                <span>4. おすすめタグ（タップで選択切替）</span>
               </div>
               <div class="ai-chips-row">${tagChips}</div>
             </div>
           `);
         }
 
-        // 4. メモの整理・推敲（元メモがある場合のみ表示）
+        // 5. メモの整理・推敲（元メモがある場合のみ表示）
         if (sug.refinedMemo) {
           const isApplied = els.inputMemo.value.trim() === sug.refinedMemo;
           blocks.push(`
             <div class="ai-suggestion-block">
               <div class="ai-suggestion-head">
-                <span>4. メモの整理・推敲案</span>
+                <span>5. メモの整理・推敲案</span>
               </div>
               <div class="ai-suggestion-memo">${escapeHtml(sug.refinedMemo)}</div>
               <button type="button" class="ai-apply-btn ${isApplied ? 'is-applied' : ''}" data-ai-apply-memo="1">
@@ -5378,12 +5568,18 @@ const result = await callGeminiApi({
         els.aiAssistStatus.textContent = `Gemini（${state.aiConfig.model}）が提案を作成しています…`;
         els.aiAssistStatus.className = 'ai-assist-status visible';
 
+        const currentReleaseYear = els.inputReleaseYear.value.trim();
+
         const assistSchema = {
           type: 'OBJECT',
           properties: {
             reading: {
               type: 'STRING',
               description: '曲名のひらがな読み仮名。英字や漢字も自然なひらがな読みに変換する。記号は極力省く。'
+            },
+            releaseYear: {
+              type: 'STRING',
+              description: '楽曲の初回発売年（オリジナルリリース年・西暦4桁。例: "2011"。不明な場合は空文字""）。'
             },
             aliases: {
               type: 'ARRAY',
@@ -5393,27 +5589,29 @@ const result = await callGeminiApi({
             tags: {
               type: 'ARRAY',
               items: { type: 'STRING' },
-              description: '曲の雰囲気・ジャンル・用途に合う短いタグ（既存タグ一覧に合うものがあれば最優先で選び、最大5件）。'
+              description: '曲の雰囲気・ジャンル・用途に合う短いタグ（既存タグ一覧に合うものがあれば最優先で選び、年代タグは発売年から自動付与されるためジャンル・特徴系を優先して最大5件）。'
             },
             refinedMemo: {
               type: 'STRING',
               description: '現在のメモ欄に内容がある場合のみ、カラオケ中に見やすい簡潔な表現に整えたメモ案。現在のメモが空なら必ず空文字""にする。'
             }
           },
-          required: ['reading', 'aliases', 'tags', 'refinedMemo']
+          required: ['reading', 'releaseYear', 'aliases', 'tags', 'refinedMemo']
         };
 
         const promptLines = [
           '日本のカラオケレパートリー管理アプリの入力補助を行ってください。',
           `曲名: ${title}`,
           `アーティスト名: ${artist || '未入力'}`,
+          `現在の発売年: ${currentReleaseYear || '未入力'}`,
           `現在のメモ欄: ${memo || '（空欄）'}`,
           `ユーザーがすでに使用している既存タグ一覧: ${existingTags.length > 0 ? existingTags.join(' / ') : 'まだなし'}`,
           '',
           'ルール:',
           '- reading: 曲名の読み仮名をひらがなで出力（英語曲なら日本語での一般的なカタカナ読みをひらがな化。例: THE GALAXY EXPRESS999 → ざぎゃらくしーえくすぷれすすりーないん）。',
+          '- releaseYear: 楽曲の初回発売年（オリジナルリリース年）を西暦4桁の文字列で出力（不明な場合は空文字""）。',
           '- aliases: 略称・邦題・通称・タイアップ作品名など検索に役立つ別名のみ最大4件（不要なら空配列）。',
-          '- tags: 既存タグ一覧に合うものを最優先で選び、足りない場合のみ新しい短い日本語タグを補う（合計3〜5件、先頭に#は付けない）。',
+          '- tags: 既存タグ一覧に合うものを最優先で選び、足りない場合のみ新しい短い日本語タグを補う（合計3〜5件、先頭に#は付けない。年代タグは発売年から自動付与されるためジャンル・特徴系を優先）。',
           '- refinedMemo: 現在のメモ欄が空欄なら必ず空文字""を返す。内容がある場合のみ意味を変えず簡潔に整える。'
         ];
 
@@ -5944,22 +6142,22 @@ const userMsg = {
         const sorted = [...songs].sort((a, b) => a.id - b.id);
         const lines = [CSV_HEADERS.join(',')];
 
-        sorted.forEach((song) => {
-          const row = [
-            song.id,
-            song.title,
-            song.reading,
-            song.artist,
-            song.key,
-            song.isTentative ? 'true' : 'false',
-            Array.isArray(song.tags) ? song.tags.join('|') : '',
-            song.memo,
-            song.createdAt,
-            song.updatedAt,
-            song.isDeleted ? 'true' : 'false'
-          ];
-          lines.push(row.map(escapeCsvCell).join(','));
-        });
+      sorted.forEach((song) => {
+        const row = [
+          song.id,
+          song.title,
+          song.reading,
+          song.artist,
+          song.releaseYear !== null && song.releaseYear !== undefined ? song.releaseYear : '',
+          song.key,
+          song.isTentative ? 'true' : 'false',
+          Array.isArray(song.tags) ? [...song.tags].sort(compareTagOrder).join('|') : '',
+          song.memo,
+          song.createdAt,
+          song.isDeleted ? 'true' : 'false'
+        ];
+        lines.push(row.map(escapeCsvCell).join(','));
+      });
 
         return '\uFEFF' + lines.join('\r\n');
       }
@@ -6060,32 +6258,43 @@ const userMsg = {
             throw new Error(`${r + 1}行目（ID:${parsedId}）の曲名が空です`);
           }
 
-          const keyRaw = String(getVal('key')).trim();
-          const parsedKey = keyRaw === '' ? 0 : Number(keyRaw);
-          if (!Number.isFinite(parsedKey)) {
-            throw new Error(`${r + 1}行目（ID:${parsedId}）の設定キー「${keyRaw}」が数値ではありません`);
+        const releaseYearRaw = String(getVal('releaseYear')).normalize('NFKC').trim();
+        let parsedReleaseYear = null;
+        if (releaseYearRaw !== '') {
+          parsedReleaseYear = normalizeReleaseYear(releaseYearRaw);
+          if (parsedReleaseYear === null) {
+            throw new Error(
+              `${r + 1}行目（ID:${parsedId}）の発売年「${releaseYearRaw}」が不正です（${MIN_RELEASE_YEAR}〜${MAX_RELEASE_YEAR}の4桁西暦にしてください）`
+            );
           }
+        }
 
-          const rawTags = String(getVal('tags'));
-          const tags = rawTags
-            ? rawTags.split('|').map(sanitizeTagName).filter(Boolean)
-            : [];
+        const keyRaw = String(getVal('key')).trim();
+        const parsedKey = keyRaw === '' ? 0 : Number(keyRaw);
+        if (!Number.isFinite(parsedKey)) {
+          throw new Error(`${r + 1}行目（ID:${parsedId}）の設定キー「${keyRaw}」が数値ではありません`);
+        }
 
-          imported.push(
-            normalizeSong({
-              id: parsedId,
-              title,
-              reading: getVal('reading'),
-              artist: getVal('artist'),
-              key: parsedKey,
-              isTentative: getVal('isTentative'),
-              tags,
-              memo: getVal('memo'),
-              createdAt: getVal('createdAt') || today,
-              updatedAt: getVal('updatedAt') || today,
-              isDeleted: getVal('isDeleted')
-            })
-          );
+        const rawTags = String(getVal('tags'));
+        const tags = rawTags
+          ? rawTags.split('|').map(sanitizeTagName).filter(Boolean)
+          : [];
+
+        imported.push(
+          normalizeSong({
+            id: parsedId,
+            title,
+            reading: getVal('reading'),
+            artist: getVal('artist'),
+            releaseYear: parsedReleaseYear,
+            key: parsedKey,
+            isTentative: getVal('isTentative'),
+            tags,
+            memo: getVal('memo'),
+            createdAt: getVal('createdAt') || today,
+            isDeleted: getVal('isDeleted')
+          })
+        );
         }
 
         return imported;
@@ -6305,15 +6514,26 @@ const userMsg = {
               break;
             }
 
+            case 'releaseYear': {
+              const aEmpty = a.releaseYear === null || a.releaseYear === undefined;
+              const bEmpty = b.releaseYear === null || b.releaseYear === undefined;
+              if (aEmpty && bEmpty) {
+                cmp = 0;
+              } else if (aEmpty) {
+                return 1;
+              } else if (bEmpty) {
+                return -1;
+              } else {
+                cmp = a.releaseYear - b.releaseYear;
+              }
+              break;
+            }
+
             case 'key':
               cmp = a.key - b.key;
               if (cmp === 0 && a.isTentative !== b.isTentative) {
                 cmp = a.isTentative ? 1 : -1;
               }
-              break;
-
-            case 'updatedAt':
-              cmp = String(a.updatedAt).localeCompare(String(b.updatedAt));
               break;
 
             case 'createdAt':
@@ -6444,7 +6664,7 @@ const userMsg = {
         }
 
         const rawResults = Array.isArray(data?.results) ? data.results : [];
-        const seen = new Set();
+        const byKey = new Map();
         const deduped = [];
 
         for (const item of rawResults) {
@@ -6452,17 +6672,29 @@ const userMsg = {
           const artistName = String(item.artistName || '').trim();
           if (!trackName) continue;
 
+          const releaseYear = normalizeReleaseYear(String(item.releaseDate || '').slice(0, 4));
           const dedupeKey = `${normalizeText(trackName)}||${normalizeText(artistName)}`;
-          if (seen.has(dedupeKey)) continue;
-          seen.add(dedupeKey);
 
-          deduped.push({ trackName, artistName });
-          if (deduped.length >= 15) break;
+          if (byKey.has(dedupeKey)) {
+            const existing = byKey.get(dedupeKey);
+            if (
+              releaseYear !== null &&
+              (existing.releaseYear === null || releaseYear < existing.releaseYear)
+            ) {
+              existing.releaseYear = releaseYear;
+            }
+            continue;
+          }
+
+          if (deduped.length >= 15) continue;
+
+          const entry = { trackName, artistName, releaseYear };
+          byKey.set(dedupeKey, entry);
+          deduped.push(entry);
         }
 
         return deduped;
       }
-
       function renderExtSearchResultsList(items, statusText) {
         state.extSearchResults = items;
         if (items.length === 0) {
@@ -6476,14 +6708,19 @@ const userMsg = {
         els.extSearchStatus.textContent = statusText;
         els.extSearchStatus.className = 'ext-search-status visible';
         els.extResultsList.innerHTML = items
-          .map(
-            (item, idx) => `
+          .map((item, idx) => {
+            const artistText = item.artistName || 'アーティスト不明';
+            const yearText =
+              item.releaseYear !== null && item.releaseYear !== undefined
+                ? `（${item.releaseYear}）`
+                : '';
+            return `
               <button type="button" class="ext-result-item" data-ext-idx="${idx}" role="option">
                 <span class="ext-result-title">${escapeHtml(item.trackName)}</span>
-                <span class="ext-result-artist">${escapeHtml(item.artistName || 'アーティスト不明')}</span>
+                <span class="ext-result-artist">${escapeHtml(artistText + yearText)}</span>
               </button>
-            `
-          )
+            `;
+          })
           .join('');
         els.extResultsList.classList.add('visible');
       }
@@ -6498,9 +6735,10 @@ const userMsg = {
                 type: 'OBJECT',
                 properties: {
                   trackName: { type: 'STRING', description: '楽曲の正式タイトル' },
-                  artistName: { type: 'STRING', description: 'アーティスト名（歌手・バンド名）' }
+                  artistName: { type: 'STRING', description: 'アーティスト名（歌手・バンド名）' },
+                  releaseYear: { type: 'STRING', description: '初回発売年（西暦4桁、不明な場合は空文字""）' }
                 },
-                required: ['trackName', 'artistName']
+                required: ['trackName', 'artistName', 'releaseYear']
               },
               description: '検索キーワードに該当する実在の楽曲候補（最大8件・有名曲優先）'
             }
@@ -6518,7 +6756,7 @@ const userMsg = {
                     '日本のカラオケアプリでの楽曲検索補助です。',
                     `検索キーワード: ${term}`,
                     'このキーワードに一致または強く関連する実在の楽曲を、知名度・カラオケ定番度の高い順に最大8件挙げてください。',
-                    '曲名（trackName）とアーティスト名（artistName）を正確に返してください。該当曲が思い当たらない場合は空配列にしてください。'
+                    '曲名（trackName）、アーティスト名（artistName）、初回発売年（releaseYear・西暦4桁、不明なら空文字）を正確に返してください。該当曲が思い当たらない場合は空配列にしてください。'
                   ].join('\n')
                 }
               ]
@@ -6561,7 +6799,9 @@ const userMsg = {
           if (seen.has(dedupeKey)) continue;
           seen.add(dedupeKey);
 
-          deduped.push({ trackName, artistName, fromAi: true });
+           const releaseYear = normalizeReleaseYear(item?.releaseYear);
+          deduped.push({ trackName, artistName, releaseYear, fromAi: true });
+
           if (deduped.length >= 8) break;
         }
 
@@ -6660,8 +6900,9 @@ const userMsg = {
 
           renderExtSearchResultsList(
             items,
-            `${items.length}件の候補（タップで下の曲名・アーティスト名に反映）`
+            `${items.length}件の候補（タップで下の曲名・アーティスト名・発売年に反映）`
           );
+
           if (items.length === 0) els.extAiFallbackWrap.classList.add('visible');
         } catch (err) {
           if (reqSeq !== state.extSearchReqSeq) return;
@@ -6935,12 +7176,19 @@ const userMsg = {
         const artistHtml = song.artist
           ? `<div class="song-artist">${escapeHtml(song.artist)}</div>`
           : `<div class="song-artist empty">アーティスト未設定</div>`;
+        const yearBadgeHtml =
+          song.releaseYear !== null && song.releaseYear !== undefined
+            ? `<span class="song-year-badge">${escapeHtml(song.releaseYear)}</span>`
+            : '';
 
         return `
           <button type="button" class="song-card ${isTrash ? 'trash-card' : ''}" data-song-id="${song.id}">
             <div class="song-card-info">
               <div class="song-title">${escapeHtml(song.title)}</div>
-              ${artistHtml}
+              <div class="song-meta-row">
+                ${artistHtml}
+                ${yearBadgeHtml}
+              </div>
             </div>
             <div class="key-badge ${keyToneClass} ${tentativeClass}" aria-label="設定キー ${keyText}${song.isTentative ? ' 仮' : ''}">
               <span>${keyText}</span>${tentativeMark}
@@ -7230,6 +7478,8 @@ const userMsg = {
 
         els.inputTitle.classList.remove('input-error');
         els.titleErrorMsg.classList.remove('visible');
+        els.inputReleaseYear.classList.remove('input-error');
+        els.releaseYearErrorMsg.classList.remove('visible');
         els.inputNewTag.value = '';
         resetAiAssistPanel();
 
@@ -7242,6 +7492,7 @@ const userMsg = {
           els.inputTitle.value = '';
           els.inputReading.value = '';
           els.inputArtist.value = '';
+          els.inputReleaseYear.value = '';
           els.inputKeySlider.value = '0';
           els.inputTentative.checked = false;
           state.selectedModalTags = [];
@@ -7260,12 +7511,15 @@ const userMsg = {
           els.inputTitle.value = song.title;
           els.inputReading.value = song.reading;
           els.inputArtist.value = song.artist;
+          els.inputReleaseYear.value =
+            song.releaseYear !== null && song.releaseYear !== undefined
+              ? String(song.releaseYear)
+              : '';
           els.inputKeySlider.value = String(song.key);
           els.inputTentative.checked = Boolean(song.isTentative);
           state.selectedModalTags = Array.isArray(song.tags) ? [...song.tags] : [];
           els.inputMemo.value = song.memo;
           els.metaCreatedAt.textContent = `登録日: ${song.createdAt}`;
-          els.metaUpdatedAt.textContent = `更新日: ${song.updatedAt}`;
           els.editOnlySection.style.display = 'block';
         }
 
@@ -7298,11 +7552,23 @@ const userMsg = {
           return;
         }
 
+        const releaseYearRaw = els.inputReleaseYear.value.normalize('NFKC').trim();
+        let releaseYear = null;
+        if (releaseYearRaw !== '') {
+          releaseYear = normalizeReleaseYear(releaseYearRaw);
+          if (releaseYear === null) {
+            els.inputReleaseYear.classList.add('input-error');
+            els.releaseYearErrorMsg.classList.add('visible');
+            els.inputReleaseYear.focus();
+            return;
+          }
+        }
+
         const reading = els.inputReading.value.trim();
         const artist = els.inputArtist.value.trim();
         const key = Math.max(MIN_KEY, Math.min(MAX_KEY, Math.round(Number(els.inputKeySlider.value) || 0)));
         const isTentative = Boolean(els.inputTentative.checked);
-        const tags = Array.from(new Set(state.selectedModalTags.map(sanitizeTagName).filter(Boolean)));
+        const tags = Array.from(new Set(state.selectedModalTags.map(sanitizeTagName).filter(Boolean))).sort(compareTagOrder);
         const memo = els.inputMemo.value;
         const today = getTodayString();
 
@@ -7312,12 +7578,12 @@ const userMsg = {
             title,
             reading,
             artist,
+            releaseYear,
             key,
             isTentative,
             tags,
             memo,
             createdAt: today,
-            updatedAt: today,
             isDeleted: false
           };
           state.songs.push(newSong);
@@ -7333,13 +7599,13 @@ const userMsg = {
           target.title = title;
           target.reading = reading;
           target.artist = artist;
+          target.releaseYear = releaseYear;
           target.key = key;
-          target.isTentative = isTentative;
-          target.tags = tags;
-          target.memo = memo;
-          target.updatedAt = today;
+        target.isTentative = isTentative;
+        target.tags = tags;
+        target.memo = memo;
 
-          if (saveSongs()) {
+        if (saveSongs()) {
             closeSongModal();
             renderAll();
             showToast(`「${title}」を更新しました`);
@@ -7353,7 +7619,6 @@ const userMsg = {
         if (!target) return;
 
         target.isDeleted = true;
-        target.updatedAt = getTodayString();
 
         if (saveSongs()) {
           const title = target.title;
@@ -7405,7 +7670,6 @@ const userMsg = {
         if (!target) return;
 
         target.isDeleted = false;
-        target.updatedAt = getTodayString();
 
         if (saveSongs()) {
           const title = target.title;
@@ -7556,6 +7820,19 @@ const userMsg = {
             els.inputReading.value = sug.reading;
             renderAiAssistResults();
             showToast(`読み仮名「${sug.reading}」を反映しました`);
+            return;
+          }
+
+          if (e.target.closest('[data-ai-apply-year]')) {
+            if (sug.releaseYear === null || sug.releaseYear === undefined) return;
+            els.inputReleaseYear.value = String(sug.releaseYear);
+            els.inputReleaseYear.classList.remove('input-error');
+            els.releaseYearErrorMsg.classList.remove('visible');
+            if (typeof syncDecadeTagFromReleaseYearInput === 'function') {
+              syncDecadeTagFromReleaseYearInput();
+            }
+            renderAiAssistResults();
+            showToast(`発売年「${sug.releaseYear}」を反映しました`);
             return;
           }
 
@@ -7787,6 +8064,18 @@ const userMsg = {
           els.inputTitle.classList.remove('input-error');
           els.titleErrorMsg.classList.remove('visible');
 
+          if (selected.releaseYear !== null && selected.releaseYear !== undefined) {
+            els.inputReleaseYear.value = String(selected.releaseYear);
+            els.inputReleaseYear.classList.remove('input-error');
+            els.releaseYearErrorMsg.classList.remove('visible');
+            syncDecadeTagFromReleaseYearInput();
+          } else if (state.editingSongId === null) {
+            els.inputReleaseYear.value = '';
+            els.inputReleaseYear.classList.remove('input-error');
+            els.releaseYearErrorMsg.classList.remove('visible');
+            syncDecadeTagFromReleaseYearInput();
+          }
+
           els.extResultsList.classList.remove('visible');
           els.extAiFallbackWrap.classList.remove('visible');
           els.extSearchStatus.textContent = selected.fromAi
@@ -7816,6 +8105,16 @@ const userMsg = {
             els.titleErrorMsg.classList.remove('visible');
           }
           updateDuplicateWarning();
+        });
+
+        // 発売年入力時のエラー解除＆年代タグの自動連動
+        els.inputReleaseYear.addEventListener('input', () => {
+          els.inputReleaseYear.classList.remove('input-error');
+          els.releaseYearErrorMsg.classList.remove('visible');
+          syncDecadeTagFromReleaseYearInput();
+          if (state.aiAssistSuggestion) {
+            renderAiAssistResults();
+          }
         });
 
         // 読み仮名・メモを手動編集した際もAI提案の「反映済み ✓」表示を同期
