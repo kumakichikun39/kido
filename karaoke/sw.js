@@ -1,6 +1,6 @@
 /* カラオケリスト Service Worker（ネット優先＋オフラインキャッシュ型） */
 const CACHE_PREFIX = 'karaoke-list-cache-';
-const CACHE_NAME = 'karaoke-list-cache-v3';
+const CACHE_NAME = 'karaoke-list-cache-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
